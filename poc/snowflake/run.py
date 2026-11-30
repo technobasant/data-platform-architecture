@@ -275,13 +275,32 @@ def scope(sf: Snowflake, table: str) -> dict:
     }
 
 
+def caller_chooses(sf: Snowflake, role: str = "DPA_POC_ACCT_A") -> dict:
+    """Whether a session under a restricted role can SET the variable itself and see that account."""
+    table = f"{DATABASE}.{SCHEMA}.events_by_variable"
+    sf.sql(f"GRANT SELECT ON TABLE {table} TO ROLE {role}")
+    owner = os.environ["SNOWFLAKE_ROLE"]
+    out = {"role": role}
+    sf.role(role)
+    try:
+        for value in (2, 4):
+            sf.sql(f"SET account_id = {value}")
+            out[f"set_to_{value}"] = scope(sf, table)
+    finally:
+        sf.role(owner)
+    out["caller_can_choose_its_account"] = all(
+        out[f"set_to_{v}"] == {"accounts_visible": 1, "rows": 200, "account": v} for v in (2, 4)
+    )
+    return out
+
+
 def session_variable(sf: Snowflake) -> dict:
     """A policy that reads a session variable, as the assistant's tool could set one per request.
     The caller sets the variable, so the filter holds only if the caller cannot choose it."""
     out = {}
     for name, body in (
         ("dollar_variable", "acct = $account_id"),
-        ("getvariable", "acct = GETVARIABLE('account_id')"),
+        ("getvariable", "acct = GETVARIABLE('ACCOUNT_ID')"),
     ):
         sf.sql("SET account_id = 3")
         sf.sql(
@@ -301,6 +320,7 @@ def session_variable(sf: Snowflake) -> dict:
         for value in (3, 4, 5):
             sf.sql(f"SET account_id = {value}")
             out[name][f"variable_set_to_{value}"] = scope(sf, "events_by_variable")
+        out[name]["caller_role_sets_its_own_variable"] = caller_chooses(sf)
         out[name]["getvariable_lowercase_name_returns"] = sf.sql("SELECT GETVARIABLE('account_id')")[0][0]
         out[name]["getvariable_uppercase_name_returns"] = sf.sql("SELECT GETVARIABLE('ACCOUNT_ID')")[0][0]
         sf.sql("UNSET account_id")

@@ -104,30 +104,58 @@
           "rows": 200,
           "account": 5
         },
+        "caller_role_sets_its_own_variable": {
+          "role": "DPA_POC_ACCT_A",
+          "set_to_2": {
+            "accounts_visible": 1,
+            "rows": 200,
+            "account": 2
+          },
+          "set_to_4": {
+            "accounts_visible": 1,
+            "rows": 200,
+            "account": 4
+          },
+          "caller_can_choose_its_account": true
+        },
         "getvariable_lowercase_name_returns": null,
-        "getvariable_uppercase_name_returns": "5",
+        "getvariable_uppercase_name_returns": "4",
         "variable_unset": "090203 (42601): Compilation of SQL UDF failed: SQL compilation error: error line 1 at position 8 Session variable '$ACCOUNT_ID' does not exist"
       },
       "getvariable": {
         "create_policy": "created",
         "attach_to_table": "attached",
         "variable_set_to_3": {
-          "accounts_visible": 0,
-          "rows": 0,
-          "account": null
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 3
         },
         "variable_set_to_4": {
-          "accounts_visible": 0,
-          "rows": 0,
-          "account": null
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 4
         },
         "variable_set_to_5": {
-          "accounts_visible": 0,
-          "rows": 0,
-          "account": null
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 5
+        },
+        "caller_role_sets_its_own_variable": {
+          "role": "DPA_POC_ACCT_A",
+          "set_to_2": {
+            "accounts_visible": 1,
+            "rows": 200,
+            "account": 2
+          },
+          "set_to_4": {
+            "accounts_visible": 1,
+            "rows": 200,
+            "account": 4
+          },
+          "caller_can_choose_its_account": true
         },
         "getvariable_lowercase_name_returns": null,
-        "getvariable_uppercase_name_returns": "5",
+        "getvariable_uppercase_name_returns": "4",
         "variable_unset": {
           "accounts_visible": 0,
           "rows": 0,
