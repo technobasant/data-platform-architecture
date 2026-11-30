@@ -1,0 +1,16 @@
+{
+  "snowflake": "Snowflake Enterprise, AWS",
+  "version": "10.42.104",
+  "region": "AWS_AP_SOUTH_1",
+  "audit": {
+    "window_days": 90,
+    "ran_at": "2026-11-30T19:24:25+00:00",
+    "columns_tagged_personal_landed": 0,
+    "access_history_rows_in_window": 1446,
+    "access_history_latest_statement": "2026-11-30 19:16:40.927000+00:00",
+    "reads": [],
+    "query_seconds": 0.69,
+    "landed": false,
+    "note": "ACCOUNT_USAGE.TAG_REFERENCES holds no personal column of the proof of concept yet (it lags up to about 2 hours), so no read can be matched to one; run audit again"
+  }
+}
