@@ -371,6 +371,22 @@ sf_day_credits:
   file: results/poc-snowflake-workload.json
   check: {json: results/poc-snowflake-workload.json, expr: 'str(round(d["bill"]["derived"]["credits"], 4)) + " credits"'}
 
+dsl_dbt_snowflake:
+  value: "11, 46, 3"
+  label: "models, data tests and unit tests that passed when the dbt project was built on Snowflake with no change, with revenue figures identical to DuckDB's"
+  method: "a Snowflake Enterprise trial (AWS, X-Small warehouse) with dbt-snowflake 1.12.5: the 13 monthly extracts replayed through dbt snapshot, then dbt build; measure.py's revenue questions asked of the Snowflake marts. The raw parquet needed USE_LOGICAL_TYPE = TRUE so timestamps load as timestamps, and uppercased column names"
+  repo: data-stack-lab
+  file: results/dbt-snowflake.json
+  check: sibling
+
+dsl_snowflake_corrected:
+  value: "3,995 and 1,638"
+  label: "after a truncated file was corrected under the same name: duplicate rows from COPY INTO, which reloaded it in full, and events Snowpipe never loaded, because it skipped it"
+  method: "Snowflake Enterprise trial (AWS, X-Small warehouse): ten days of event files (29,095 events) delivered into an internal stage and loaded five ways after each delivery; only COPY INTO followed by a MERGE on the event key ended with exactly the events sent. The counts matched a prediction made from the documented semantics"
+  repo: data-stack-lab
+  file: MEASUREMENTS.md
+  check: sibling
+
 
 # CDC and migration slice (cdc/THRESHOLDS.md, criteria set before the first run). A capture
 # process stands in for the managed CDC service, reading the same logical-replication stream

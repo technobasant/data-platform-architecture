@@ -2,8 +2,9 @@
 
 [0005](../decisions/0005-databricks-or-snowflake.md) decides between Databricks and Snowflake by
 a two-week proof of concept on criteria fixed in advance. Every criterion has run on
-Databricks; on Snowflake, criteria 3 to 7 have run, and criteria 1 and 2 (the dbt build and
-the ten-day delivery test) are next. Until both halves are complete, 0005 stays Proposed.
+Databricks and on Snowflake; criteria 1 and 2 ran in
+[data-stack-lab](https://github.com/technobasant/data-stack-lab), the rest here. 0005 stays
+Proposed until the decision is written.
 
 The Databricks half ran on Databricks Free Edition (Databricks SQL 2026.39, Unity Catalog, one
 serverless SQL warehouse of the smallest size, 2X-Small), by
@@ -27,8 +28,8 @@ the cost model's, for AWS EU Dublin, not the trial's region.
 
 | # | Criterion | Databricks | Snowflake |
 |---|---|---|---|
-| 1 | The dbt project builds unchanged; revenue reconciles | **passed with one change**: 11 models, 46 data tests and 3 unit tests; revenue figures identical to DuckDB's ([data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/databricks)) | next |
-| 2 | Ingestion: corrected, late and duplicate files; CDC | measured in [data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/databricks): only Auto Loader with `allowOverwrites` and a `MERGE` was exact | next |
+| 1 | The dbt project builds unchanged; revenue reconciles | **passed with one change**: 11 models, 46 data tests and 3 unit tests; revenue figures identical to DuckDB's ([data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/databricks)) | **passed with no change**: 11 models, 46 data tests and 3 unit tests; revenue figures identical to DuckDB's, plan by plan to the cent ([data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/snowflake)) |
+| 2 | Ingestion: corrected, late and duplicate files; CDC | measured in [data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/databricks): only Auto Loader with `allowOverwrites` and a `MERGE` was exact | measured in [data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/snowflake): `COPY INTO` reloaded the corrected file in full (3,995 duplicate rows), Snowpipe skipped it (1,638 events missing); only `COPY INTO` and a `MERGE` was exact |
 | 3 | Governance: masking and row filters | **measured, below** | **measured, below**: masking follows the tag, with one policy per data type; a per-request row filter can be created, and the caller can set its value |
 | 4 | Erasure through time travel | **measured, below** | **measured, below**: Time Travel returns the rows until the table's retention ends; then 7 days of Fail-safe that only Snowflake can recover from |
 | 5 | Cost from the billing tables | **measured, below**: a day's build and reports took 38 s and were billed 0.743 DBU, 95% of it the auto-stop wait; $21 to $961 a month at EU list price by how often the warehouse wakes, far inside the budget | **measured, below**: the same day, 9 s of work and 70 s awake with a 60-second auto-suspend, 0.0195 credits from the warehouse's own history; the billing view's figure is being confirmed |

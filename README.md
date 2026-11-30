@@ -42,7 +42,7 @@ product's Postgres on RDS and its one read replica ([the brief](docs/01-brief.md
    scope from the day it holds customer data ([12](docs/12-soc2-readiness.md)).
 3. **Databricks or Snowflake is decided by a two-week proof of concept** on criteria and
    weights fixed in advance ([0005](decisions/0005-databricks-or-snowflake.md)); every
-   criterion has run on Databricks and five of seven on Snowflake
+   criterion has run on both
    ([11](docs/11-proof-of-concept.md)). At this
    scale the list-price bill does not separate them: in the company's EU region, at the
    editions the requirements need, about $710 to $1,000 a month today and $2,900 to $4,000 at
@@ -117,7 +117,7 @@ Every figure, with its method and source file, is in [EVIDENCE.md](EVIDENCE.md).
 | Loading, history, backfills, quality gates, overwrite and restore on Delta | measured in [data-stack-lab](https://github.com/technobasant/data-stack-lab), on the same generated business data, partly on Databricks |
 | Contracts | linted in CI; a breaking change is shown to fail the producer-side check |
 | Platform cost | modelled from list prices with stated assumptions ([`cost/`](cost)); the proof of concept measures it |
-| Databricks against Snowflake | the Databricks half measured ([11](docs/11-proof-of-concept.md)): the dbt project built with one change and gave identical figures; one policy masked every personal column; erasure is final only after `VACUUM` past the table's retention. Snowflake, five of seven criteria: masking follows the tag with one policy per data type; a per-request row filter works but the caller can set it; erasure is final 7 days after the retention, in Fail-safe; the slowest report took 7.8 s at eight analysts against 2.8 s; Terraform owned every object. The dbt build and the delivery test are next |
+| Databricks against Snowflake | both halves measured ([11](docs/11-proof-of-concept.md)). Databricks: the dbt project built with one change and gave identical figures; one policy masked every personal column; erasure is final only after `VACUUM` past the table's retention. Snowflake: the dbt project built with no change and gave identical figures; only `COPY INTO` and a `MERGE` loaded the corrected file exactly (Snowpipe skipped it, losing 1,638 events); masking follows the tag with one policy per data type; a per-request row filter works but the caller can set it; erasure is final 7 days after the retention, in Fail-safe; the slowest report took 7.8 s at eight analysts against 2.8 s; Terraform owned every object |
 | Stage 2 and the assistant | designed; decided when each stage starts |
 
 Data: generated to the scenario's shape from a fixed seed, so every figure can be re-run.
