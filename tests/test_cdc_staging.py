@@ -159,3 +159,80 @@ def test_plans_keep_the_latest_version(con):
         (p, str(price))
         for p, price in con.execute("select plan_id, monthly_price_usd from stg_plans").fetchall()
     ] == [(2, "59.00")]
+
+
+# ---- quarantine: a breaking schema change stops one table in staging -------------------------
+
+
+def decision(con, tbl, verdict, lsn):
+    con.execute(
+        "create table if not exists contract_decisions"
+        " (tbl varchar, verdict varchar, first_dml_commit_lsn bigint, decided_at timestamptz)"
+    )
+    con.execute("insert into contract_decisions values (?, ?, ?, ?)", [tbl, verdict, lsn, T2])
+
+
+def test_a_quarantined_table_stops_at_the_first_change_after_the_schema_change(con):
+    user(con, 10, T0, "S")
+    user(con, 20, T1, "U", full_name="Ann B")
+    user(con, 30, T2, "U", full_name="Ann C")  # the first change after the rename
+    add(con, 40, 0, T3, "accounts", "U", {**ACCOUNT, "plan_id": 2}, "account_id")
+    decision(con, "users", "quarantine", 30)
+    stats = staging.build(con)
+    assert [r[0] for r in con.execute("select full_name from stg_users order by valid_from").fetchall()] == [
+        "Ann",
+        "Ann B",
+    ]
+    assert stats["quarantine"]["users"]["rows_held_back"] == 1
+    assert con.execute("select plan_id from stg_accounts where is_current").fetchall() == [(2,)]
+
+
+def test_an_accepted_schema_change_holds_nothing_back(con):
+    user(con, 10, T0, "S")
+    user(con, 20, T1, "U", full_name="Ann B")
+    decision(con, "users", "accept", 20)
+    stats = staging.build(con)
+    assert stats["quarantine"] == {}
+    assert con.execute("select full_name from stg_users where is_current").fetchall() == [("Ann B",)]
+
+
+# ---- a re-snapshot is reconciled against what staging already holds --------------------------
+
+
+def snapshot_user(con, lsn, seq, uid, **changes):
+    add(con, lsn, seq, T3, "users", "R", {**USER, "user_id": uid, **changes}, "user_id")
+
+
+def test_a_resnapshot_closes_missing_rows_and_opens_changed_and_new_ones_at_the_snapshot_time(con):
+    add(con, 10, 0, T0, "users", "S", {**USER, "user_id": 1}, "user_id")
+    add(con, 10, 1, T0, "users", "S", {**USER, "user_id": 2, "email": "b@x.example"}, "user_id")
+    snapshot_user(con, 100, 0, 1, full_name="Ann Renamed")  # changed in the gap
+    snapshot_user(con, 100, 1, 3, email="c@x.example")  # new in the gap; user 2 was deleted
+    stats = staging.build(con)
+    assert versions(con, "stg_users", "user_id", 1) == [
+        ("2026-11-01 10:00:00+00", "2026-11-01 13:00:00+00", False),
+        ("2026-11-01 13:00:00+00", None, True),
+    ]
+    assert versions(con, "stg_users", "user_id", 2) == [
+        ("2026-11-01 10:00:00+00", "2026-11-01 13:00:00+00", False)
+    ]
+    assert versions(con, "stg_users", "user_id", 3) == [("2026-11-01 13:00:00+00", None, True)]
+    users = next(r for r in stats["reconciled_snapshots"] if r["table"] == "users")
+    assert (users["opened_new_row"], users["opened_new_version"], users["closed_missing_row"]) == (1, 1, 1)
+
+
+def test_a_resnapshot_of_an_unchanged_row_adds_no_version(con):
+    user(con, 10, T0, "S")
+    snapshot_user(con, 100, 0, 1)
+    staging.build(con)
+    assert len(versions(con, "stg_users", "user_id", 1)) == 1
+
+
+def test_a_resnapshot_adds_the_events_the_stream_never_delivered(con):
+    event = {"event_id": 1, "account_id": 5, "user_id": 1, "event_type": "login", "platform": "web",
+             "event_at": "2026-11-01 09:00:00+00", "received_at": "2026-11-01 09:00:00+00"}  # fmt: skip
+    add(con, 10, 0, T0, "events", "S", event, "event_id")
+    add(con, 100, 0, T3, "events", "R", event, "event_id")
+    add(con, 100, 1, T3, "events", "R", {**event, "event_id": 2}, "event_id")
+    staging.build(con)
+    assert con.execute("select event_id from stg_events order by 1").fetchall() == [(1,), (2,)]

@@ -34,7 +34,7 @@ import duckdb
 import psycopg2
 from psycopg2.extras import LogicalReplicationConnection
 
-from cdc import pgoutput
+from cdc import contract_check, pgoutput
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
@@ -44,13 +44,16 @@ DSN = os.environ.get("CDC_DSN", "host=127.0.0.1 port=55442 user=postgres dbname=
 SLOT, PUBLICATION = "platform_slot", "platform"
 TABLES = ["accounts", "users", "plans", "events"]
 
-SCHEMA = """
+SCHEMA = (
+    """
 create table if not exists raw_changes (
     commit_lsn bigint, xid bigint, seq_in_txn bigint, commit_ts timestamptz,
     captured_at timestamptz, tbl varchar, op varchar, key json, "row" json);
 create table if not exists capture_log (ts timestamptz, event varchar, detail varchar);
 create table if not exists capture_state (k varchar primary key, v varchar);
 """
+    + contract_check.SCHEMA
+)
 
 stop = False
 
@@ -121,10 +124,12 @@ def published_columns(sc, table: str) -> tuple[list[tuple[str, int]], list[str]]
     return cols, [r[0] for r in sc.fetchall()]
 
 
-def initial_copy(con, cur) -> int:
+def initial_copy(con, cur, op: str = "S") -> int:
     """Create the slot with an exported snapshot and copy the tables under it. The replication
-    connection must not run another command until the copy is done, or the snapshot goes."""
-    log(con, "snapshot_start")
+    connection must not run another command until the copy is done, or the snapshot goes.
+    `op` marks the copied rows: 'S' for the first snapshot, 'R' for a re-snapshot after the slot
+    was lost; staging reconciles 'R' rows against what it already holds."""
+    log(con, "snapshot_start", op=op)
     cur.execute(f"CREATE_REPLICATION_SLOT {SLOT} LOGICAL pgoutput (SNAPSHOT 'export')")
     _slot, consistent_point, snapshot_name, _plugin = cur.fetchone()
     lsn = pgoutput.parse_lsn(consistent_point)
@@ -136,9 +141,11 @@ def initial_copy(con, cur) -> int:
     sc.execute("select clock_timestamp()")
     taken_at = sc.fetchone()[0]
     seq = 0
+    published: dict[str, list[str]] = {}
     for table in TABLES:
         started = time.time()
         cols, keys = published_columns(sc, table)
+        published[table] = [n for n, _ in cols]
         names = ", ".join(f'"{n}"' for n, _ in cols)
         path = OUT / f"snapshot-{table}.csv"
         with open(path, "w") as f:
@@ -153,14 +160,14 @@ def initial_copy(con, cur) -> int:
         con.execute("begin")
         con.execute(
             f"""insert into raw_changes
-                select ?, 0, ? + row_number() over (), ?, ?, ?, 'S',
+                select ?, 0, ? + row_number() over (), ?, ?, ?, ?,
                        json_object({key_obj}), json_object({row_obj})
                 from read_csv('{path}', header = true, delim = ',', quote = '"', escape = '"',
                               auto_detect = false, columns = {{{types}}})""",
-            [lsn, seq, taken_at, taken_at, table],
+            [lsn, seq, taken_at, taken_at, table, op],
         )
         copied = con.execute(
-            "select count(*) from raw_changes where tbl = ? and op = 'S'", [table]
+            "select count(*) from raw_changes where tbl = ? and op = ? and commit_lsn = ?", [table, op, lsn]
         ).fetchone()[0]
         con.execute("commit")
         sc.execute(f"select count(*) from public.{table}")
@@ -173,20 +180,27 @@ def initial_copy(con, cur) -> int:
             seconds=round(time.time() - started, 1))  # fmt: skip
     sc.execute("commit")
     src.close()
-    con.execute("insert or replace into capture_state values ('snapshot_done', ?)", [consistent_point])
-    log(con, "snapshot_done", consistent_point=consistent_point, rows=seq)
+    if op == "S":  # the columns the stream carries from here: the contract check compares against them
+        con.execute("insert or replace into capture_state values ('published', ?)", [json.dumps(published)])
+    state = "snapshot_done" if op == "S" else "resnapshot_done"
+    con.execute("insert or replace into capture_state values (?, ?)", [state, consistent_point])
+    log(con, state, consistent_point=consistent_point, rows=seq, taken_at=taken_at.isoformat())
     return lsn
 
 
 def stream(con, cur, ctl, flush_interval: float, confirm_interval: float) -> None:
-    decoder = pgoutput.Decoder()
+    row = con.execute("select v from capture_state where k = 'published'").fetchone()
+    carried = json.loads(row[0]) if row else {}
+    offset, offset_at = clock_offset(ctl), time.monotonic()
+    log(con, "clock_offset", seconds=round(offset, 4))
+    watch = contract_check.Watch(con, ctl, carried, offset)
+    log(con, "contract_tool_ready", seconds=contract_check.warm())
+    decoder = pgoutput.Decoder(on_relation=watch.on_relation)
     buf: list[pgoutput.Transaction] = []
     buf_since = 0.0
     confirmed = sent = 0
     recent_xids: collections.deque = collections.deque(maxlen=1000)
     rows_flushed = 0
-    offset, offset_at = clock_offset(ctl), time.monotonic()
-    log(con, "clock_offset", seconds=round(offset, 4))
     last_confirm = last_status = time.monotonic()
 
     def flush() -> None:
@@ -225,6 +239,10 @@ def stream(con, cur, ctl, flush_interval: float, confirm_interval: float) -> Non
         if msg is not None:
             txn = decoder.feed(msg.payload)
             if txn is not None:
+                for d in watch.commit(txn):  # the decision is durable before the change is
+                    log(con, "contract_decision", tbl=d["tbl"], verdict=d["verdict"], breaking=d["breaking"],
+                        decided_at=d["decided_at"].isoformat(), first_dml_commit_lsn=txn.commit_lsn,
+                        changes=d["breaking_changes"][:5])  # fmt: skip
                 if not buf:
                     buf_since = time.monotonic()
                 buf.append(txn)
@@ -236,10 +254,11 @@ def stream(con, cur, ctl, flush_interval: float, confirm_interval: float) -> Non
             sent, last_confirm = confirmed, now
         if now - offset_at >= 60:
             offset, offset_at = clock_offset(ctl), now
+            watch.offset = offset
             log(con, "clock_offset", seconds=round(offset, 4))
         if now - last_status >= 1:
             write_status("streaming", flushed_lsn=pgoutput.format_lsn(confirmed), rows_flushed=rows_flushed,
-                         recent_xids=list(recent_xids))  # fmt: skip
+                         recent_xids=list(recent_xids), decisions=watch.recent)  # fmt: skip
             last_status = now
         if msg is None:
             select.select([cur], [], [], 0.2)
@@ -257,6 +276,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--flush-interval", type=float, default=1.0, help="seconds between raw commits")
     parser.add_argument("--confirm-interval", type=float, default=5.0, help="seconds between confirmations")
+    parser.add_argument(
+        "--resnapshot", action="store_true", help="slot lost: create it again, copy the tables as 'R' rows"
+    )
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
 
@@ -284,7 +306,10 @@ def main() -> None:
         con.execute("delete from raw_changes")
         initial_copy(con, cur)
     elif not exists:
-        raise SystemExit("the slot is gone: recreate and re-snapshot (not automatic)")
+        if not args.resnapshot:
+            raise SystemExit("the slot is gone: start with --resnapshot to recreate it and copy again")
+        write_status("snapshot")
+        initial_copy(con, cur, op="R")
     stream(con, cur, ctl, args.flush_interval, args.confirm_interval)
 
 

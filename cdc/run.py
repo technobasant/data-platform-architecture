@@ -86,14 +86,14 @@ def status() -> dict:
         return {}
 
 
-def capture_start(timeout: int = 1800) -> float:
+def capture_start(timeout: int = 1800, args: tuple = ()) -> float:
     """Start capture and wait until it streams; returns the seconds that took."""
     global _proc
     if capture_pid():
         return 0.0
     STATUS.unlink(missing_ok=True)
     started = time.time()
-    _proc = subprocess.Popen([sys.executable, "-m", "cdc.capture"], cwd=ROOT, stdout=open(OUT / "capture.log", "a"),
+    _proc = subprocess.Popen([sys.executable, "-m", "cdc.capture", *args], cwd=ROOT, stdout=open(OUT / "capture.log", "a"),
                              stderr=subprocess.STDOUT, start_new_session=True)  # fmt: skip
     PID.write_text(str(_proc.pid))
     while time.time() - started < timeout:
@@ -309,7 +309,7 @@ def phase_load(quick: bool) -> None:
     """Drop dpa-cdc's own volume and load the baseline data again, so every run starts from the same rows."""
     capture_stop()
     started = time.time()
-    compose("down", "-v")
+    compose("--profile", "replica", "down", "-v")
     compose("up", "-d", "--wait")
     for f in ("/baseline/schema.sql", "/baseline/load.sql", "/cdc/publication.sql"):
         compose("exec", "-T", "primary", "psql", "-U", "postgres", "-q", "-v", "ON_ERROR_STOP=1", "-f", f)

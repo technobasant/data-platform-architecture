@@ -156,8 +156,9 @@ def key_of(rel: Relation, values: dict) -> dict:
 class Decoder:
     """Stateful: remembers Relation messages and the open transaction."""
 
-    def __init__(self) -> None:
+    def __init__(self, on_relation=None) -> None:
         self.relations: dict[int, Relation] = {}
+        self.on_relation = on_relation  # called with each Relation message, before its first change
         self._txn: Transaction | None = None
 
     def feed(self, payload: bytes) -> Transaction | None:
@@ -183,6 +184,8 @@ class Decoder:
                 flags = r.u8()
                 columns.append(Column(r.cstring(), bool(flags & 1), r.i32(), r.i32()))
             self.relations[relid] = Relation(relid, schema, name, identity, columns)
+            if self.on_relation is not None:
+                self.on_relation(self.relations[relid])
         elif kind == "I":
             rel = self.relations[r.i32()]
             r.char()  # 'N'

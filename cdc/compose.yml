@@ -19,6 +19,7 @@ services:
     volumes:
       - ../baseline:/baseline:ro
       - ./:/cdc:ro
+      - ../baseline/primary-init.sh:/docker-entrypoint-initdb.d/10-replication.sh:ro
       - primary-data:/var/lib/postgresql/data
     ports: ["127.0.0.1:55442:5432"]
     healthcheck:
@@ -26,5 +27,28 @@ services:
       interval: 2s
       retries: 60
 
+  # A physical streaming replica, the same one baseline/ uses (its entrypoint takes a base backup
+  # of the primary, then streams). The report runner's `replica` reader reads from it (C9, C10).
+  # Not started by default: `docker compose --profile replica up -d replica`, after the load.
+  replica:
+    profiles: ["replica"]
+    image: postgres:17-bookworm
+    cpus: 1
+    mem_limit: 2g
+    shm_size: 512m
+    depends_on:
+      primary: {condition: service_healthy}
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      FEEDBACK: "on"
+      RECLONE: "0"
+      DELAY: 30s
+    entrypoint: ["/baseline/replica-entrypoint.sh"]
+    volumes:
+      - ../baseline:/baseline:ro
+      - replica-data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:55443:5432"]
+
 volumes:
   primary-data:
+  replica-data:

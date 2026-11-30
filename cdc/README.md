@@ -12,7 +12,11 @@ staging logic, and the run that writes [`../results/cdc-stage1.json`](../results
 | [`capture.py`](capture.py) | creates the slot, copies the tables under its snapshot, streams changes to `out/raw.duckdb` |
 | [`staging.py`](staging.py) | raw changes to `stg_users`, `stg_accounts` (Type 2), `stg_events`, `stg_plans` (DuckDB) |
 | [`workload.py`](workload.py) | the product's writes at 12 events a second, and the scripted deletes, plan changes and purge |
-| [`run.py`](run.py) | the phases below, and the results file |
+| [`run.py`](run.py) | the stage 1 phases below, and `results/cdc-stage1.json` |
+| [`run2.py`](run2.py) | the stage 2 phases (C6 to C11), and `results/cdc-stage2.json` |
+| [`contract_check.py`](contract_check.py) | capture's check of each new column list against the committed contract (`datacontract breaking`) |
+| [`reconcile.py`](reconcile.py) | the reconciliation suite: rows, events per day, invoice totals |
+| [`reports.py`](reports.py) | three reports answered from the replica or the platform, one config line to switch |
 
 ## Running it
 
@@ -22,6 +26,9 @@ docker compose -f cdc/compose.yml up -d --wait
 uv run --group cdc python -m cdc.run            # load, setup, c1, c2, c4c5, c12, report: about 30 minutes
 uv run --group cdc python -m cdc.run --quick    # the same with short windows, to rehearse
 uv run --group cdc python -m cdc.run setup c1   # named phases only
+uv run --group cdc python -m cdc.run2 fresh c6 c7        # stage 2: schema changes against the contract
+uv run --group cdc python -m cdc.run2 reload c8 c9 c11   # reconciliation, cutover and rollback, slot lost
+uv run --group cdc python -m cdc.run2 report             # results/cdc-stage2.json
 docker compose -f cdc/compose.yml stop          # leave the stack stopped, not deleted
 ```
 
