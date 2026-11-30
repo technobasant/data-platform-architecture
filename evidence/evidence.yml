@@ -305,3 +305,96 @@ dpa_audit_query:
   file: results/poc-databricks-governance.json
   check: {json: results/poc-databricks-governance.json, expr: 'str(len({r["column"] for r in d["audit"]["reads"]})) + " of " + str(d["audit"]["columns_tagged_personal"])'}
 
+
+# CDC and migration slice (cdc/THRESHOLDS.md, criteria set before the first run). A capture
+# process stands in for the managed CDC service, reading the same logical-replication stream
+# from the lab copy of the company's database (Postgres 17, 31.5 million events) into an
+# append-only raw layer; Type 2 staging is built from it.
+
+cdc_lag_p95:
+  value: "1.1 s"
+  label: "p95 from a commit on the product database to the change in raw, at the brief's peak of 12 events a second; the contract allows 15 minutes"
+  method: "8,885 changes over 10.5 minutes; p50 0.58 s, max 1.11 s, with capture confirming to the database once a second after each write to raw; clocks within 2 ms. Measures the platform's side of the stream, not a vendor's throughput"
+  repo: data-platform-architecture
+  file: results/cdc-stage1.json
+  check: {json: results/cdc-stage1.json, expr: 'format(d["criteria"][0]["measured"]["p95_s"], ".1f") + " s"'}
+
+cdc_crash_lost:
+  value: "0 of 10,579"
+  label: "changes lost when capture was killed mid-batch and restarted from the position the database had confirmed"
+  method: "two minutes of steady writes with every write logged; capture killed and restarted; raw held 29 duplicates, removed by log position, and staging none; every table equal to the source afterwards, content included"
+  repo: data-platform-architecture
+  file: results/cdc-stage1.json
+  check: {json: results/cdc-stage1.json, expr: 'str(d["criteria"][1]["measured"]["writes_missing_from_raw"]) + " of " + format(d["criteria"][1]["measured"]["writes_logged"], ",")'}
+
+cdc_lastseen_resent:
+  value: "3,060 of 3,060"
+  label: "updates that changed only users.last_seen_at that still arrived in raw, each carrying email and full_name; the column list keeps the column out, not the change"
+  method: "the publication lists users' columns without last_seen_at; 0 of 31,937,655 change records carried last_seen_at, but an update sends every published column whichever one changed. Staging opens a version only when a published column changes, so the copies stop at raw"
+  repo: data-platform-architecture
+  file: results/cdc-stage1.json
+  check: {json: results/cdc-stage1.json, expr: 'format(d["criteria"][2]["measured"]["finding_of_those_carrying_email_and_full_name"], ",") + " of " + format(d["criteria"][2]["measured"]["finding_transactions_that_changed_only_last_seen_at"], ",")'}
+
+cdc_purge_ignored:
+  value: "350,000 of 350,000"
+  label: "deletes from the product's 90-day purge of events that reached raw and were ignored by staging; the purged day's count stayed at 350,000"
+  method: "one day of events purged in one transaction while capture ran; the per-day count check from 0002 run on staging afterwards"
+  repo: data-platform-architecture
+  file: results/cdc-stage1.json
+  check: {json: results/cdc-stage1.json, expr: 'format(d["criteria"][3]["measured"]["event_deletes_ignored_by_staging"], ",") + " of " + format(d["criteria"][3]["measured"]["delete_records_in_raw_for_the_purge"], ",")'}
+
+cdc_type2_close:
+  value: "41 of 41"
+  label: "Type 2 rows closed at the change's commit time: 20 users deleted, an account deleted with its 10 users, 10 plan changes; personal columns left for the erasure job"
+  method: "scripted changes while capture ran, checked against each change's commit timestamp. The product refused a direct account delete (foreign key from users), so the account went after its users and invoices; 5,113 of its events still referenced it afterwards"
+  repo: data-platform-architecture
+  file: results/cdc-stage1.json
+  check: {json: results/cdc-stage1.json, expr: 'str(d["criteria"][4]["measured"]["closed_at_commit_ts"]) + " of " + str(d["criteria"][4]["measured"]["cases"])'}
+
+cdc_wal_retained:
+  value: "3.65 MB a minute"
+  label: "write-ahead log retained by the slot while capture was stopped and the product kept writing at the brief's rate; about 98 hours to the 20%-of-free-storage alert per 100 GiB free"
+  method: "10.5 minutes from a checkpoint, so full-page writes included; the brief gives no disk size, so the time to the alert is given per 100 GiB free and scales with it. Capture caught up 12 s after restart with nothing missing"
+  repo: data-platform-architecture
+  file: results/cdc-stage1.json
+  check: {json: results/cdc-stage1.json, expr: 'format(d["criteria"][5]["measured"]["retained_bytes_per_minute"] / 1e6, ".2f") + " MB a minute"'}
+
+cdc_new_column_unpublished:
+  value: "0 of 20"
+  label: "changes after a nullable column was added to users that carried the new column; added to accounts, it reached raw and the contract check accepted it as non-breaking in 0.6 s"
+  method: "users is published with a column list, so a new column stays out until the publication names it; accounts is published whole. Both changes made while capture and the workload ran"
+  repo: data-platform-architecture
+  file: results/cdc-stage2.json
+  check: {json: results/cdc-stage2.json, expr: 'str(d["criteria"][0]["measured"]["users_finding"]["raw_rows_with_the_column"]) + " of " + str(d["criteria"][0]["measured"]["users_finding"]["change_records_in_raw_for_that_transaction"])'}
+
+cdc_rename_quarantine:
+  value: "0 of 231"
+  label: "users changes loaded under the old mapping after users.email was renamed; the contract check marked it breaking 0.63 s after the first change and users stopped in quarantine while the other tables kept loading"
+  method: "the rename from the contract's own breaking fixture, made while capture ran; the check runs on the schema the stream announces before the first change under it; the other tables stayed equal to the source, content included"
+  repo: data-platform-architecture
+  file: results/cdc-stage2.json
+  check: {json: results/cdc-stage2.json, expr: 'str(d["criteria"][1]["measured"]["users"]["stg_users_versions_starting_at_or_after_first_dml"]) + " of " + str(d["criteria"][1]["measured"]["quarantine"]["users"]["rows_held_back"])'}
+
+cdc_reconcile_suite:
+  value: "10 s"
+  label: "the whole reconciliation suite: rows per table, events per day for the last 90 days, invoice totals per month to the cent; one cent on one invoice and one missing event were both caught"
+  method: "staging against the source after 90 s of steady writes and the scripted deletes, plan changes and purge; invoice totals against a Parquet stand-in for the Stripe export, rewritten from the source before each run, so it tests the load path and exact decimals, not independence from the source; 24 of 24 months equal, 11,703,257.00 on both sides"
+  repo: data-platform-architecture
+  file: results/cdc-stage2.json
+  check: {json: results/cdc-stage2.json, expr: 'format(d["criteria"][2]["measured"]["suite"]["seconds"], ".0f") + " s"'}
+
+cdc_cutover:
+  value: "27 s"
+  label: "cutover of one reader, from the decision to the first report answered by the platform, with every check green; rolling it back to the replica took 6.6 s with the same answers as before"
+  method: "three reports over 90 days answered by the streaming replica and by staging up to a fixed as-of time while the product kept writing: drain 1.8 s, build staging 7.2 s, reconciliation 10.1 s, compare the three reports 7.4 s, switch 0.1 s. Times the work around the switch; the waves' calendar estimates are not tested"
+  repo: data-platform-architecture
+  file: results/cdc-stage2.json
+  check: {json: results/cdc-stage2.json, expr: 'format(d["criteria"][3]["measured"]["total_seconds"], ".0f") + " s"'}
+
+cdc_slot_loss:
+  value: "113 s"
+  label: "from recreating a lost slot to a green reconciliation: re-snapshot 31.2 million rows (52 s), resume, rebuild and reconcile; 0 changes lost, but 10 of 10 intermediate versions made during a 3-minute gap never appeared"
+  method: "slot dropped with capture stopped while the product kept writing; the gap's 2,160 events all arrived through the snapshot and every table matched the source, content included. Records changed twice in the gap kept only their last state, and the gap's 30 deletes closed at the snapshot's time, 150 s after they happened"
+  repo: data-platform-architecture
+  file: results/cdc-stage2.json
+  check: {json: results/cdc-stage2.json, expr: 'format(d["criteria"][5]["measured"]["recovery_total_seconds"], ".0f") + " s"'}

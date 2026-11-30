@@ -1,8 +1,35 @@
 # CDC slice
 
 Pass criteria are in [`THRESHOLDS.md`](THRESHOLDS.md), set before any run. This directory holds
-stage 1 (C1 to C5 and C12): a stand-in for the managed CDC service, the product's workload, the
-staging logic, and the run that writes [`../results/cdc-stage1.json`](../results/cdc-stage1.json).
+a stand-in for the managed CDC service, the product's workload, the staging logic, the
+reconciliation suite, and the runs that write [`../results/cdc-stage1.json`](../results/cdc-stage1.json)
+(C1 to C5, C12) and [`../results/cdc-stage2.json`](../results/cdc-stage2.json) (C6 to C11).
+
+## Results
+
+Against the lab copy of the company's database (Postgres 17, 31.5 million events), at the
+brief's peak of 12 events a second.
+
+| # | Criterion | Result |
+|---|---|---|
+| C1 | lag p95 within 15 min | **pass**: p95 1.1 s, p50 0.58 s, max 1.11 s over 8,885 changes |
+| C2 | crash mid-batch, nothing lost | **pass**: 0 of 10,579 lost; 29 duplicates in raw, 0 in staging |
+| C3 | `last_seen_at` in no change record | **pass**: 0 of 31,937,655. Finding: all 3,060 updates that changed only `last_seen_at` still arrived, carrying `email` and `full_name` |
+| C4 | the 90-day purge ignored | **pass**: 350,000 deletes in raw, the day's count in staging unchanged |
+| C5 | Type 2 closed at commit time, personal columns kept | **pass**: 41 of 41. Finding: the product refuses a direct account delete (foreign key); the account's events stay behind it |
+| C6 | an added column non-breaking | **pass** on `accounts` (accepted in 0.6 s, reached raw). Finding: a column added to `users` never reaches raw, because `users` is published with a column list |
+| C7 | a rename breaking, quarantined | **pass**: decided 0.63 s after the first change; 231 changes held, 0 loaded under the old mapping; other tables equal to the source |
+| C8 | reconciliation both sides | **pass**: rows, 29 days of events (every day with events in the window), 24 months of invoices to the cent; 10 s; both deliberate breaks caught |
+| C9 | cutover of one reader ≤ 15 min | **pass**: 27.1 s, every check green |
+| C10 | rollback ≤ 5 min | **pass**: 6.6 s, same answers as before the cutover |
+| C11 | slot lost, nothing lost | **pass**: 0 lost; 113 s from the new slot to a green suite (snapshot of 31.2 million rows 52 s). Finding: records changed twice in the gap keep only their last state (10 of 10), and gap deletes are dated at the snapshot |
+| C12 | WAL retained by a stopped slot | measured: 3.65 MB a minute, about 98 hours to the 20% alert per 100 GiB free |
+
+What these feed is in [0002](../decisions/0002-cdc-from-the-product-database.md),
+[0012](../decisions/0012-erasure.md), [0013](../decisions/0013-contracts-at-the-producer.md),
+[8. Migration](../docs/08-migration.md#what-is-measured-and-what-is-not-yet),
+[9. Operations](../docs/09-operations.md) and
+[13. Quality attributes](../docs/13-quality-attributes.md).
 
 | File | What it is |
 |---|---|

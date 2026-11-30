@@ -3,7 +3,7 @@
 - Status: Proposed
 - Date: 2026-10-19
 - Deciders: security and compliance lead, CTO; proposed by the architect
-- Evidence: dpa_erasure_time_travel, dpa_erasure_after_retention, dpa_erasure_uniform
+- Evidence: dpa_erasure_time_travel, dpa_erasure_after_retention, dpa_erasure_uniform, cdc_lastseen_resent
 
 ## Context
 
@@ -47,6 +47,14 @@ of [0005](0005-databricks-or-snowflake.md)); the Databricks half is measured
 
 - Restores are limited to the history window: 7 days is the floor set by Q9, and the
   ceiling is what erasure leaves.
+- `raw` holds more copies of a person's e-mail and name than their real changes: every
+  update to `users` re-sends the published columns, including the updates that only move
+  `last_seen_at` ([0002](0002-cdc-from-the-product-database.md)). Deleting by key in `raw`
+  covers them; the cost is the size of the rewrite, not a gap.
+- A CDC delete closes the person's Type 2 row and leaves its columns as they were; only the
+  erasure job blanks them, so a deleted user is not the same as an erased one. The product
+  keeps a deleted account's events (its schema does not cascade them), so an erasure keyed
+  by account must reach `events` too.
 - On Databricks, a `DELETE` alone erases nothing: with deletion vectors it rewrites no file,
   and every earlier version returns the rows. The weekly erasure job deletes and runs
   `REORG … APPLY (PURGE)`; `VACUUM` runs daily, on its own schedule, and once the table's
@@ -73,4 +81,5 @@ The proof of concept completes; then Accepted with the measured timeline as evid
 - **100 of 100** rows of an erased user still returned by time travel after DELETE and after REORG … APPLY (PURGE). Databricks SQL 2026.39 on Free Edition: a Delta table with deletion vectors; DELETE wrote 8 deletion vectors and rewrote 0 files; REORG APPLY (PURGE) rewrote 8 files; VERSION AS OF the version before the delete still returned every row, also after VACUUM at the default 7-day retention. Source: [data-platform-architecture/results/poc-databricks.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/poc-databricks.json)
 - **refused** time travel to the version before the delete, once the table's deleted-file retention had passed and VACUUM had run. The table's delta.deletedFileRetentionDuration set to 1 hour for the test, VACUUM run after it passed; Databricks answered DELTA_UNSUPPORTED_TIME_TRAVEL_BEYOND_DELETED_FILE_RETENTION_DURATION. VACUUM RETAIN 0 HOURS was refused (DELTA_VACUUM_RETENTION_PERIOD_TOO_SHORT). Source: [data-platform-architecture/results/poc-databricks.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/poc-databricks.json)
 - **8 files** rewritten by deleting one user's rows from a UniForm table, which refuses deletion vectors; time travel still returned all 100 rows until the retention passed. Databricks SQL 2026.39 on Free Edition: a Delta table with delta.enableIcebergCompatV2 and Iceberg as a universal format; creating it with deletion vectors failed with DELTA_ICEBERG_COMPAT_VIOLATION.DELETION_VECTORS_SHOULD_BE_DISABLED; DELETE removed 8 files and added 1; time travel refused only after a 1-hour retention and VACUUM. Source: [data-platform-architecture/results/poc-databricks.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/poc-databricks.json)
+- **3,060 of 3,060** updates that changed only users.last_seen_at that still arrived in raw, each carrying email and full_name; the column list keeps the column out, not the change. The publication lists users' columns without last_seen_at; 0 of 31,937,655 change records carried last_seen_at, but an update sends every published column whichever one changed. Staging opens a version only when a published column changes, so the copies stop at raw. Source: [data-platform-architecture/results/cdc-stage1.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage1.json)
 <!-- evidence:end -->

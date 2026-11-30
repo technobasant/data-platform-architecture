@@ -478,7 +478,7 @@
     }
    },
    "pass": true,
-   "method": "Streaming replica (physical, hot standby) and the platform's staging answer three reports over the 90 days up to an as-of time 30 s before the decision (events counted by received_at up to it on both sides, so the answers hold while the product keeps writing at 12 events a second). From the decision: drain until capture's flushed LSN reaches the primary's pg_current_wal_lsn() at that moment, stop capture, build staging, run the C8 suite for that window, compare the three reports replica against platform, flip the reader in out/reports.json, first report."
+   "method": "Streaming replica (physical, hot standby) and the platform's staging answer three reports over the 90 days up to an as-of time fixed 30 s back once the replica had replayed past it and answered the pre-cutover reports, 40.5 s before the decision in the recorded run (events counted by received_at up to it on both sides, so the answers hold while the product keeps writing at 12 events a second). From the decision: drain until capture's flushed LSN reaches the primary's pg_current_wal_lsn() at that moment, stop capture, build staging, run the C8 suite for that window, compare the three reports replica against platform, flip the reader in out/reports.json, first report."
   },
   {
    "id": "C10",

@@ -9,8 +9,8 @@ database by a stalled CDC slot, pages the product's on-call.
 
 | Signal | Threshold | Goes to | Why |
 |---|---|---|---|
-| WAL retained by the CDC slot on RDS | 20% of free storage | the product's on-call | the only way the platform can hurt the product |
-| CDC lag, raw behind the product | 30 min | data team, business hours | Q5 at risk |
+| WAL retained by the CDC slot on RDS | 20% of free storage | the product's on-call | the only way the platform can hurt the product; at the brief's write rate a stopped slot retained 3.65 MB a minute, about 98 hours to the alert per 100 GiB free ([measured](../cdc/README.md)) |
+| CDC lag, raw behind the product | 5 min | data team, business hours | the contract allows 15 minutes, and normal lag was about a second at the brief's peak; alerting at 5 leaves time to act before the contract is broken |
 | Each mart's last successful build | 06:00 UTC | data team | Q5 |
 | A day held by a quality gate | any | data team | [0014](../decisions/0014-quality-gates.md) |
 | Per-day event count, for days the product has already purged | falls below yesterday's count for that day | data team | the platform should ignore the product's 90-day purge on `events` ([0002](../decisions/0002-cdc-from-the-product-database.md)); a fall means a delete leaked through |
@@ -44,7 +44,12 @@ database by a stalled CDC slot, pages the product's on-call.
 - **Stalls:** restart the connector; WAL drains. If retained WAL nears the threshold and the
   connector cannot catch up, drop the slot: the product comes first.
 - **Lost** (RDS failover or major-version upgrade): recreate the slot and re-snapshot the
-  captured tables. Changes during the gap are lost to history; record the gap in `audit`.
+  captured tables, then rebuild staging and run the reconciliation suite. Rehearsed at the
+  lab copy's size (31.2 million rows): 113 s from the new slot to a green suite, nothing
+  lost. What the snapshot cannot give back is history inside the gap: a record changed
+  twice shows only its last state, and a delete is dated at the snapshot, not when it
+  happened. Record the gap's start and end in `audit`, so a report over that window can say
+  so.
 - **Before an RDS major-version upgrade:** plan the re-snapshot with the product team.
 
 ### A bad write

@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-19
 - Deciders: CFO, data lead; proposed by the architect
-- Evidence: dsl_quality_block, dsl_mutants, dsl_type2_correct, dsl_volume_band_published
+- Evidence: dsl_quality_block, dsl_mutants, dsl_type2_correct, dsl_volume_band_published, cdc_reconcile_suite
 
 ## Context
 
@@ -60,4 +60,5 @@ needs a contract conversation.
 - **4 of 4** deliberate model breaks that failed the build. Each break applied to a copy of the dbt project and built twice, with unit tests and with data tests only; recorded per engine and checked in CI. Source: [data-stack-lab/MEASUREMENTS.md](https://github.com/technobasant/data-stack-lab/blob/main/MEASUREMENTS.md)
 - **5,048 of 5,048** invoices on the plan they billed, Type 2 dimension from dbt snapshots. As-of join of each invoice to the dim_account version in effect at billing, scored against the generator's truth file; the dimension was built from 13 monthly snapshot loads. Source: [data-stack-lab/MEASUREMENTS.md](https://github.com/technobasant/data-stack-lab/blob/main/MEASUREMENTS.md)
 - **1,040** events withheld when 27 September was promoted, the shortfall inside the accepted 30% volume band. The day-level check compared 27 September's event count with recent accepted days; the shortfall sat inside the accepted 30% band, so the block policy promoted the day instead of holding it. Source: [data-stack-lab/MEASUREMENTS.md](https://github.com/technobasant/data-stack-lab/blob/main/MEASUREMENTS.md)
+- **10 s** the whole reconciliation suite: rows per table, events per day for the last 90 days, invoice totals per month to the cent; one cent on one invoice and one missing event were both caught. Staging against the source after 90 s of steady writes and the scripted deletes, plan changes and purge; invoice totals against a Parquet stand-in for the Stripe export, rewritten from the source before each run, so it tests the load path and exact decimals, not independence from the source; 24 of 24 months equal, 11,703,257.00 on both sides. Source: [data-platform-architecture/results/cdc-stage2.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage2.json)
 <!-- evidence:end -->

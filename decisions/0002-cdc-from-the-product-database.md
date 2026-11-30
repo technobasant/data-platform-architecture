@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-19
 - Deciders: CTO, data lead; proposed by the architect
-- Evidence: dsl_snapshot_coverage, dsl_type1_misattributed, dsl_type2_correct
+- Evidence: dsl_snapshot_coverage, dsl_type1_misattributed, dsl_type2_correct, cdc_lag_p95, cdc_crash_lost, cdc_purge_ignored, cdc_lastseen_resent, cdc_wal_retained, cdc_slot_loss
 
 ## Context
 
@@ -72,6 +72,19 @@ needs PostgreSQL 15 or later. [The brief](../docs/01-brief.md) does not state th
 primary's engine version; confirming it, and upgrading first if the instance predates 15,
 is a prerequisite of wave 1.
 
+The column list keeps the column out, not the change. An update sends every published
+column, whichever one changed, so a request that touches only `last_seen_at` still arrives
+in `raw` with `email` and `full_name`: in the lab, every one of them did. Staging opens a
+version only when a published column changes, so the copies stop at `raw`, and erasure
+already deletes by key there ([0012](0012-erasure.md)). What the list saves is the column
+itself, and nothing downstream of `raw`. Moving `last_seen_at` to its own table in the
+product would stop the copies at the source; that is the product team's change to make, so
+it is listed under Revisit when.
+
+A users column added later stays out until the publication names it, unlike a table
+published whole. That is deliberate: a new personal column cannot reach the platform before
+the contract has classified it ([0013](0013-contracts-at-the-producer.md)).
+
 ## Consequences
 
 - History is complete from the day capture starts. Before that day, only what the extracts
@@ -81,15 +94,22 @@ is a prerequisite of wave 1.
   cover ([8. Migration](../docs/08-migration.md)).
 - One logical replication slot on RDS, enabled by the one planned restart above: it must be
   monitored for retained WAL and recreated after a major-version upgrade or failover
-  ([9. Operations](../docs/09-operations.md)).
+  ([9. Operations](../docs/09-operations.md)). Recreating it is a re-snapshot, measured at
+  the lab's size; what it cannot recover is any version made and replaced during the gap,
+  and deletes in the gap are dated at the snapshot, not when they happened.
+- Capture confirms a position to the database only after the change is written to `raw`,
+  so a crash re-sends changes rather than losing them; duplicates are removed by log
+  position before staging.
 - Schema changes in the product reach the platform as change events and are checked
   against the contract before anything reads them
   ([0013](0013-contracts-at-the-producer.md)).
 
 ## Revisit when
 
-The chosen platform's own connector reaches general availability (Databricks), or the
-product team adopts an outbox or event stream that already carries the same changes.
+- The chosen platform's own connector reaches general availability (Databricks), or the
+  product team adopts an outbox or event stream that already carries the same changes.
+- The product team moves `last_seen_at` out of `users`: the column list can then go, and
+  `raw` stops holding a copy of each user's e-mail and name per visit.
 
 ## Evidence
 
@@ -97,4 +117,10 @@ product team adopts an outbox or event stream that already carries the same chan
 - **533 of 570** account changes in a year seen by monthly snapshots. A change counts as seen if a snapshot version starts at its exact updated_at; signups excluded. Source: [data-stack-lab/MEASUREMENTS.md](https://github.com/technobasant/data-stack-lab/blob/main/MEASUREMENTS.md)
 - **15.1%** of a year's revenue on the wrong plan with a Type 1 account dimension. 5,048 generated invoices (seed 7, Oct 2025 – Sep 2026) attributed by each account's current plan and compared with the plan the generator billed; $152,227 of $1,010,202. Source: [data-stack-lab/MEASUREMENTS.md](https://github.com/technobasant/data-stack-lab/blob/main/MEASUREMENTS.md)
 - **5,048 of 5,048** invoices on the plan they billed, Type 2 dimension from dbt snapshots. As-of join of each invoice to the dim_account version in effect at billing, scored against the generator's truth file; the dimension was built from 13 monthly snapshot loads. Source: [data-stack-lab/MEASUREMENTS.md](https://github.com/technobasant/data-stack-lab/blob/main/MEASUREMENTS.md)
+- **1.1 s** p95 from a commit on the product database to the change in raw, at the brief's peak of 12 events a second; the contract allows 15 minutes. 8,885 changes over 10.5 minutes; p50 0.58 s, max 1.11 s, with capture confirming to the database once a second after each write to raw; clocks within 2 ms. Measures the platform's side of the stream, not a vendor's throughput. Source: [data-platform-architecture/results/cdc-stage1.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage1.json)
+- **0 of 10,579** changes lost when capture was killed mid-batch and restarted from the position the database had confirmed. Two minutes of steady writes with every write logged; capture killed and restarted; raw held 29 duplicates, removed by log position, and staging none; every table equal to the source afterwards, content included. Source: [data-platform-architecture/results/cdc-stage1.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage1.json)
+- **350,000 of 350,000** deletes from the product's 90-day purge of events that reached raw and were ignored by staging; the purged day's count stayed at 350,000. One day of events purged in one transaction while capture ran; the per-day count check from 0002 run on staging afterwards. Source: [data-platform-architecture/results/cdc-stage1.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage1.json)
+- **3,060 of 3,060** updates that changed only users.last_seen_at that still arrived in raw, each carrying email and full_name; the column list keeps the column out, not the change. The publication lists users' columns without last_seen_at; 0 of 31,937,655 change records carried last_seen_at, but an update sends every published column whichever one changed. Staging opens a version only when a published column changes, so the copies stop at raw. Source: [data-platform-architecture/results/cdc-stage1.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage1.json)
+- **3.65 MB a minute** write-ahead log retained by the slot while capture was stopped and the product kept writing at the brief's rate; about 98 hours to the 20%-of-free-storage alert per 100 GiB free. 10.5 minutes from a checkpoint, so full-page writes included; the brief gives no disk size, so the time to the alert is given per 100 GiB free and scales with it. Capture caught up 12 s after restart with nothing missing. Source: [data-platform-architecture/results/cdc-stage1.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage1.json)
+- **113 s** from recreating a lost slot to a green reconciliation: re-snapshot 31.2 million rows (52 s), resume, rebuild and reconcile; 0 changes lost, but 10 of 10 intermediate versions made during a 3-minute gap never appeared. Slot dropped with capture stopped while the product kept writing; the gap's 2,160 events all arrived through the snapshot and every table matched the source, content included. Records changed twice in the gap kept only their last state, and the gap's 30 deletes closed at the snapshot's time, 150 s after they happened. Source: [data-platform-architecture/results/cdc-stage2.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage2.json)
 <!-- evidence:end -->

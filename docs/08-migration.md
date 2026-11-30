@@ -67,10 +67,28 @@ a number that changed.
 
 ## What is measured, and what is not yet
 
-The waves, the reconciliation and the rollback are designed here. The proof of concept
-builds the reconciliation suite on both platforms against the lab copy of the company's
-database ([2. Current state](02-current-state.md)); until then, the times in the waves
-are estimates for a team of two growing to four.
+The capture path, the first three reconciliation checks, and the cutover and rollback of one
+reader are rehearsed against the lab copy of the company's database
+([2. Current state](02-current-state.md)), with pass criteria
+[set before the first run](../cdc/THRESHOLDS.md). Eleven criteria passed; the twelfth, WAL retained by a stopped slot, is a measurement:
+
+- **Reconciliation:** the suite (rows per table, events per day for 90 days, invoice totals
+  per month to the cent) ran in 10 s and caught both deliberate breaks, one cent on one
+  invoice and one missing event. The Stripe side was a copy of the source rewritten before
+  each run, so the rehearsal tests the load path and exact decimals, not that Stripe and
+  the product agree.
+- **Cutover of one reader:** 27 s from the decision to the first report answered by the
+  platform, with every check green, against a 15-minute limit. **Rollback:** 6.6 s, with the
+  same answers as before. Both time the work around the switch (draining, rebuilding,
+  reconciling, comparing), not the 10 working days of side-by-side running above.
+- **Capture:** p95 lag 1.1 s at the brief's peak; nothing lost when capture crashed mid-batch
+  or when the slot was lost and rebuilt ([9. Operations](09-operations.md#the-cdc-slot-stalls-or-is-lost)).
+
+Not rehearsed: the revenue-by-plan row, which needs the marts; the managed CDC service
+itself, for which the lab uses a capture process reading the same stream; and the waves'
+calendar, whose times remain estimates for a team of two growing to four. The results are
+in [`results/cdc-stage1.json`](../results/cdc-stage1.json) and
+[`results/cdc-stage2.json`](../results/cdc-stage2.json).
 
 ---
 
