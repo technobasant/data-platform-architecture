@@ -41,8 +41,9 @@ product's Postgres on RDS and its one read replica ([the brief](docs/01-brief.md
    ([0017](decisions/0017-personal-data-in-one-place.md)). The platform sits inside the SOC 2
    scope from the day it holds customer data ([12](docs/12-soc2-readiness.md)).
 3. **Databricks or Snowflake is decided by a two-week proof of concept** on criteria and
-   weights fixed in advance ([0005](decisions/0005-databricks-or-snowflake.md)); the
-   Databricks half is done ([11](docs/11-proof-of-concept.md)). At this
+   weights fixed in advance ([0005](decisions/0005-databricks-or-snowflake.md)); every
+   criterion has run on Databricks and five of seven on Snowflake
+   ([11](docs/11-proof-of-concept.md)). At this
    scale the list-price bill does not separate them: in the company's EU region, at the
    editions the requirements need, about $710 to $1,000 a month today and $2,900 to $4,000 at
    36 months, against a $15,000 budget; the people to run a self-built lakehouse would cost
@@ -75,7 +76,7 @@ Detail, timing and exit criteria for each stage are in
 | 8 | [Migration](docs/08-migration.md) | inventory, waves, running both, cutover and rollback |
 | 9 | [Operations](docs/09-operations.md) | what is watched, runbooks, change and release |
 | 10 | [Roadmap](docs/10-roadmap.md) | week by week to the platform live, then the year, with costs and team |
-| 11 | [Proof of concept](docs/11-proof-of-concept.md) | the Databricks half: the dbt project, masking by tag, row filters, erasure through time travel |
+| 11 | [Proof of concept](docs/11-proof-of-concept.md) | Databricks and Snowflake: the dbt project, masking by tag, row filters, erasure through time travel, speed, the day's bill, Terraform |
 | 12 | [SOC 2 readiness](docs/12-soc2-readiness.md) | scope, the control matrix, and what an auditor asks |
 | 13 | [Quality attributes](docs/13-quality-attributes.md) | every quality attribute, where it is designed and what was measured; disaster recovery |
 | | [Decisions](decisions) | 18 decision records with options, drivers and evidence |
@@ -116,7 +117,7 @@ Every figure, with its method and source file, is in [EVIDENCE.md](EVIDENCE.md).
 | Loading, history, backfills, quality gates, overwrite and restore on Delta | measured in [data-stack-lab](https://github.com/technobasant/data-stack-lab), on the same generated business data, partly on Databricks |
 | Contracts | linted in CI; a breaking change is shown to fail the producer-side check |
 | Platform cost | modelled from list prices with stated assumptions ([`cost/`](cost)); the proof of concept measures it |
-| Databricks against Snowflake | the Databricks half measured ([11](docs/11-proof-of-concept.md)): the dbt project built with one change and gave identical figures; one policy masked every personal column; erasure is final only after `VACUUM` past the table's retention. The Snowflake half waits for a trial |
+| Databricks against Snowflake | the Databricks half measured ([11](docs/11-proof-of-concept.md)): the dbt project built with one change and gave identical figures; one policy masked every personal column; erasure is final only after `VACUUM` past the table's retention. Snowflake, five of seven criteria: masking follows the tag with one policy per data type; a per-request row filter works but the caller can set it; erasure is final 7 days after the retention, in Fail-safe; the slowest report took 7.8 s at eight analysts against 2.8 s; Terraform owned every object. The dbt build and the delivery test are next |
 | Stage 2 and the assistant | designed; decided when each stage starts |
 
 Data: generated to the scenario's shape from a fixed seed, so every figure can be re-run.

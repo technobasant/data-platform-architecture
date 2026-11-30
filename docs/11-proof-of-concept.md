@@ -1,11 +1,11 @@
-# 11. Proof of concept: the Databricks half
+# 11. Proof of concept: Databricks and Snowflake
 
 [0005](../decisions/0005-databricks-or-snowflake.md) decides between Databricks and Snowflake by
-a two-week proof of concept on criteria fixed in advance. This is the part run so far:
-every criterion on Databricks. The Snowflake half waits for a trial account; until both
-halves are in, 0005 stays Proposed.
+a two-week proof of concept on criteria fixed in advance. Every criterion has run on
+Databricks; on Snowflake, criteria 3 to 7 have run, and criteria 1 and 2 (the dbt build and
+the ten-day delivery test) are next. Until both halves are complete, 0005 stays Proposed.
 
-Everything here ran on Databricks Free Edition (Databricks SQL 2026.39, Unity Catalog, one
+The Databricks half ran on Databricks Free Edition (Databricks SQL 2026.39, Unity Catalog, one
 serverless SQL warehouse of the smallest size, 2X-Small), by
 [`poc/databricks/run.py`](../poc/databricks/run.py) (governance and erasure,
 [`results/poc-databricks.json`](../results/poc-databricks.json)),
@@ -15,15 +15,25 @@ serverless SQL warehouse of the smallest size, 2X-Small), by
 [`results/poc-databricks-terraform.json`](../results/poc-databricks-terraform.json)).
 Free Edition runs no bill; the cost below is what its billing table records, priced at list.
 
+The Snowflake half ran on a Snowflake Enterprise trial on AWS (10.42), on one X-Small
+warehouse with one cluster, by the same scripts' counterparts in
+[`poc/snowflake/`](../poc/snowflake/): [`run.py`](../poc/snowflake/run.py)
+([`results/poc-snowflake.json`](../results/poc-snowflake.json)),
+[`workload.py`](../poc/snowflake/workload.py)
+([`results/poc-snowflake-workload.json`](../results/poc-snowflake-workload.json)) and
+[`terraform.py`](../poc/snowflake/terraform.py)
+([`results/poc-snowflake-terraform.json`](../results/poc-snowflake-terraform.json)). Prices are
+the cost model's, for AWS EU Dublin, not the trial's region.
+
 | # | Criterion | Databricks | Snowflake |
 |---|---|---|---|
-| 1 | The dbt project builds unchanged; revenue reconciles | **passed with one change**: 11 models, 46 data tests and 3 unit tests; revenue figures identical to DuckDB's ([data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/databricks)) | waiting for a trial |
-| 2 | Ingestion: corrected, late and duplicate files; CDC | measured in [data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/databricks): only Auto Loader with `allowOverwrites` and a `MERGE` was exact | waiting for a trial |
-| 3 | Governance: masking and row filters | **measured, below** | waiting for a trial |
-| 4 | Erasure through time travel | **measured, below** | waiting for a trial |
-| 5 | Cost from the billing tables | **measured, below**: a day's build and reports took 38 s and were billed 0.743 DBU, 95% of it the auto-stop wait; $21 to $961 a month at EU list price by how often the warehouse wakes, far inside the budget | waiting for a trial |
-| 6 | Speed of the BI query set | **measured, below**: every query under 3 s at concurrency 8, on the smallest warehouse | not yet run |
-| 7 | Operability and Terraform coverage | **measured, below**: Terraform owned the governed tag, schema, table, column tags, mask policy and grants, and planned clean after applying; the mask function needs SQL | waiting for a trial |
+| 1 | The dbt project builds unchanged; revenue reconciles | **passed with one change**: 11 models, 46 data tests and 3 unit tests; revenue figures identical to DuckDB's ([data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/databricks)) | next |
+| 2 | Ingestion: corrected, late and duplicate files; CDC | measured in [data-stack-lab](https://github.com/technobasant/data-stack-lab/tree/main/databricks): only Auto Loader with `allowOverwrites` and a `MERGE` was exact | next |
+| 3 | Governance: masking and row filters | **measured, below** | **measured, below**: masking follows the tag, with one policy per data type; a per-request row filter can be created, and the caller can set its value |
+| 4 | Erasure through time travel | **measured, below** | **measured, below**: Time Travel returns the rows until the table's retention ends; then 7 days of Fail-safe that only Snowflake can recover from |
+| 5 | Cost from the billing tables | **measured, below**: a day's build and reports took 38 s and were billed 0.743 DBU, 95% of it the auto-stop wait; $21 to $961 a month at EU list price by how often the warehouse wakes, far inside the budget | **measured, below**: the same day, 9 s of work and 70 s awake with a 60-second auto-suspend, 0.0195 credits from the warehouse's own history; the billing view's figure is being confirmed |
+| 6 | Speed of the BI query set | **measured, below**: every query under 3 s at concurrency 8, on the smallest warehouse | **measured, below**: under 2 s at concurrency 2 and under 8 s at concurrency 8, on the smallest warehouse |
+| 7 | Operability and Terraform coverage | **measured, below**: Terraform owned the governed tag, schema, table, column tags, mask policy and grants, and planned clean after applying; the mask function needs SQL | **measured, below**: Terraform owned all eight objects, the policy body included; it takes two applies, an ignore rule for one drift, and a detach before destroy |
 
 ## Governance: masking by classification
 
@@ -31,34 +41,74 @@ The design in [0011](../decisions/0011-tags-drive-masking-and-row-filters.md) is
 column carries its classification from its contract, and masking follows the tag, so a new
 personal column is masked the day it ships.
 
+On Databricks:
+
 - A governed tag `class` with the values public, internal, confidential and personal (a tag
   policy: Unity Catalog's attribute-based policies refuse an ungoverned tag key).
 - The product contract's four tables created, and every one of their 26 columns tagged from
   the contract's classification.
 - One schema-level policy: a column mask for every column where `class = personal`.
 
-| Columns in the contract, tagged | Personal | Masked by the one policy | Added after the policy, masked | Other columns readable |
-|---:|---:|---:|---|---|
-| 26 | 2 (`users.email`, `users.full_name`) | 3 of 3 | yes: `support_contacts.phone`, tagged and nothing else | yes |
+On Snowflake, the same tables and tags, and a masking policy attached to the tag itself, so
+every column carrying the tag is masked by it.
 
-Nobody wrote a mask for a column. The one thing that made a new personal column masked was
-its tag, which the build sets from the contract.
+| | Columns in the contract, tagged | Personal | Masked by the tag's policy | Added after the policy, masked | Other columns readable |
+|---|---:|---:|---:|---|---|
+| Databricks | 26 | 2 (`users.email`, `users.full_name`) | 3 of 3 | yes: `support_contacts.phone`, tagged and nothing else | yes |
+| Snowflake | 26 | 2 (`users.email`, `users.full_name`) | 3 of 3 | yes: `support_contacts.phone`, tagged and nothing else | yes |
+
+On both, nobody wrote a mask for a column. The one thing that made a new personal column
+masked was its tag, which the build sets from the contract.
+
+Snowflake's tag-based masking has one rule the design has to carry: a tag holds one policy
+per data type. With only the string policy on the tag, a personal `DATE` column and a personal
+`NUMBER` column were tagged and still readable; each was masked only once a policy of its own
+type was attached to the tag. A second string policy on the same tag is refused
+(`Tag is already assigned to a masking policy MASK_PERSONAL with same data-type`). The
+contract's personal columns are all strings today, so the platform needs three policies, string,
+date and number, attached from the start, and a contract check that fails on a personal column
+of any other type.
+
+The policy decides on the roles in the session, not only the primary one: a user whose
+secondary roles include the reader role sees the values. Platform roles are therefore granted
+so that only the reader role carries the right to see personal data, and service sessions run
+with secondary roles switched off.
 
 ## Governance: row filters and the caller's identity
+
+On Databricks:
 
 - A row filter keyed to `current_user()` through a mapping table scopes a five-account table
   to the mapped account; moving the mapping moves the scope.
 - A row filter keyed to a session variable, the per-request value a service such as the
   usage assistant could set, cannot be created: a function cannot read a session variable.
 
-| Row filter keyed to | Accounts in the table | Visible to the caller |
-|---|---:|---|
-| `current_user()`, mapped to account 2 | 5 | 1 account (200 rows, account 2) |
-| the same, the mapping moved to account 4 | 5 | 1 account (account 4) |
-| a session variable set per request | | cannot be created: `UNRESOLVED_COLUMN` |
+On Snowflake, the same five-account table:
 
-The consequence for the stage-3 assistant, whose users are customers rather than platform
-users, is in the AI architecture's
+- A row access policy keyed to `CURRENT_ROLE()` through a mapping table scopes the table to the
+  role's account; moving the mapping moves the scope, two roles at once each see their own
+  account, and an unmapped role sees nothing.
+- A row access policy keyed to a session variable can be created, and scopes each request to
+  the account the variable names.
+- A row access policy keyed to `CURRENT_SESSION()` through a mapping table scopes the session
+  to the account a service mapped it to.
+
+| Row filter keyed to | Databricks: visible to the caller | Snowflake: visible to the caller |
+|---|---|---|
+| the caller's identity, mapped to account 2 | 1 of 5 accounts (200 rows, account 2) | 1 of 5 accounts (200 rows, account 2) |
+| the same, the mapping moved to account 4 | 1 account (account 4) | 1 account (account 4) |
+| a session variable set per request | cannot be created: `UNRESOLVED_COLUMN` | the account the variable names (accounts 3, 4 and 5 tried) |
+| the same, the variable never set | | an error, or no rows when read with `GETVARIABLE` |
+| the same, a restricted role setting the variable itself | | **the account it chose**: 2, then 4 |
+| the session, mapped to an account by a service | | 0 rows before the mapping, 1 account after |
+
+The session variable is a scope only for a caller who cannot run SQL: any session can set its
+own variables, and a restricted role that did so read the account it chose. It gives the
+stage-3 assistant nothing the tool's own query rewriting does not, because both rest on the
+tool, not the model, holding the connection. The session mapping is stronger: the scope lives
+in a table the caller's role is not granted to write, so it holds even against a caller that
+runs SQL (that grant was not attacked here). The consequence for the assistant is in the AI
+architecture's
 [0011](https://github.com/technobasant/ai-platform-architecture/blob/main/decisions/0011-identity-on-the-platform.md):
 the assistant's tool scopes each query by rewriting it, measured to return exactly what
 row-level security returns.
@@ -108,33 +158,68 @@ the retention has passed. With the default 7-day retention, a weekly erasure job
 7-day restore window of [0015](../decisions/0015-restore-points.md) is kept. The table's
 retention is the lever: shortening it shortens both.
 
+On Snowflake, the same steps on a permanent table (the default kind) and on a transient one
+(no Fail-safe), each with a 1-day Time Travel retention:
+
+| Step | The user's rows, current table | By Time Travel to before the delete |
+|---|---:|---:|
+| Before | 100 | |
+| `DELETE` | 0 | **100** |
+| The table's retention set to 0 | 0 | refused: `Time travel data is not available` |
+| After Time Travel, permanent table | 0 | 7 days of Fail-safe, recoverable by Snowflake only |
+| After Time Travel, transient table | 0 | none |
+
+There is no purge step and no file housekeeping: Time Travel ends when the table's retention
+ends, and nothing the customer can run returns the rows after that. A permanent table then
+holds them for 7 more days in Fail-safe, which no setting shortens and only Snowflake can
+recover from; that is the documented behaviour, not measured here, since a week-long wait
+does not fit a trial. Snowflake's storage view did not list the test tables within the run,
+so the bytes held in Time Travel and Fail-safe were not measured either.
+
+For [0012](../decisions/0012-erasure.md) on Snowflake: delete by key and let the retention and
+Fail-safe run out. Keeping the 7-day restore window of
+[0015](../decisions/0015-restore-points.md) needs a 7-day retention, so with a weekly erasure
+job a request is beyond anyone's recovery within 21 days, and beyond the customer's within 14:
+inside the 30 the DPA allows, six days later than on Databricks. A transient table drops the
+Fail-safe week, and with it Snowflake's own recovery of the table.
+
 ## Speed: the BI query set
 
 The four queries the BI tool runs against the product's database today
 ([`baseline/analytics.sql`](../baseline/analytics.sql)), unchanged but for the timestamp
-literals, on the same data at today's scale: 6,000 accounts, 60,000 users, 70,470 invoices
-and 90 days of events, 31.5 million rows, generated in Databricks as `baseline/` generates
-them for Postgres. Each analyst had a session of their own with the result cache switched
-off, so every query was executed (the query history confirms none came from the cache);
-timings are the warehouse's own, from `system.query.history`, after one warm-up pass.
+literals, on the same data at today's scale: 6,000 accounts, 60,000 users, about 70,000
+invoices and 90 days of events, 31.5 million rows, generated in each warehouse as `baseline/`
+generates them for Postgres (the two generators' hash functions differ, so Snowflake's invoices
+number 70,100 against Databricks' 70,470; the events are identical). Each analyst had a
+session of their own with the result cache switched off, so every query was executed (each
+platform's query history confirms none came from the cache); timings are after one warm-up
+pass, from the platform's history on Databricks and measured at the client on Snowflake,
+where they are within 0.05 s of the warehouse's own execution time.
 
-| Query (median seconds) | Postgres primary, 2 analysts, product at its peak rate | Databricks 2X-Small, 2 analysts | Databricks 2X-Small, 8 analysts |
-|---|---:|---:|---:|
-| Daily active users by plan, 90 days | 62.0 | 1.52 | 2.82 |
-| Weekly event mix | 90.2 | 1.19 | 2.31 |
-| Top accounts, last 30 days | 24.4 | 0.50 | 0.78 |
-| Revenue by plan and month | 0.4 | 0.64 | 0.91 |
+| Query (median seconds) | Postgres primary, 2 analysts, product at its peak rate | Databricks 2X-Small, 2 analysts | Databricks 2X-Small, 8 analysts | Snowflake X-Small, 2 analysts | Snowflake X-Small, 8 analysts |
+|---|---:|---:|---:|---:|---:|
+| Daily active users by plan, 90 days | 62.0 | 1.52 | 2.82 | 1.78 | 7.83 |
+| Weekly event mix | 90.2 | 1.19 | 2.31 | 1.72 | 7.41 |
+| Top accounts, last 30 days | 24.4 | 0.50 | 0.78 | 0.22 | 0.77 |
+| Revenue by plan and month | 0.4 | 0.64 | 0.91 | 0.16 | 0.33 |
 
-The smallest warehouse ran the reports that take a minute or more on the product's database in
-one to three seconds. With eight analysts at once, no query waited for capacity: the one
-cluster ran them together, each about twice as slowly, and the 95th percentile was 2.9 s. The
-revenue report, which reads a few thousand rows, was faster on Postgres; nothing reads a small
-table faster than a warm database it already lives in.
+The smallest warehouse on either platform ran the reports that take a minute or more on the
+product's database in one to two seconds with two analysts. With eight analysts at once, no
+query waited for capacity on either: each platform's one cluster ran them together. On
+Databricks each of the two heavy reports ran about twice as slowly; on Snowflake about four
+times, so the slowest report's median was 7.8 s against 2.8 s. The two sizes cost about the
+same an hour ($3.90 against $3.64 at EU list price). The two light reports were faster on
+Snowflake, and its revenue report the only warehouse figure faster than Postgres's.
 
-The comparison is not like for like, and is not meant to be: the Postgres figures are the
-company's lab database on 2 vCPU under the product's own load, and the warehouse is a managed
-service of undisclosed hardware. What it shows is the order of magnitude the company buys:
-interactive dashboards on the full history, with no load on the product.
+Eight analysts at once on the heaviest reports is the busiest case the brief describes; at
+7.8 s the dashboards stay usable but no longer interactive. The next Snowflake size, Small, or
+a second cluster would be the response; neither was measured.
+
+The comparison with Postgres is not like for like, and is not meant to be: the Postgres
+figures are the company's lab database on 2 vCPU under the product's own load, and the
+warehouses are managed services of undisclosed hardware. What it shows is the order of
+magnitude the company buys: interactive dashboards on the full history, with no load on the
+product.
 
 ## Cost: what the billing table charged
 
@@ -177,6 +262,37 @@ warehouse. The stage-3 assistant is one: a warehouse kept awake for it would cos
 month at the smallest size, more than its own budget, so its queries go to the stage-2 store
 ([ai-platform-architecture 0014](https://github.com/technobasant/ai-platform-architecture/blob/main/decisions/0014-cost-per-answer.md)).
 
+The same day on Snowflake's X-Small warehouse, set to suspend after 60 seconds idle, started
+from suspended at the top of an hour: the build (350,000 events, the mart's three days, 125,934
+rows rewritten, the contract check with no duplicates), then the four reports by two analysts.
+
+| | |
+|---|---|
+| Work, first statement to last | 10.4 s (the build 3.6 s executing) |
+| Awake, from the first statement to the suspend 60 s after the last | 70 s |
+| Credits, at 1 an hour of uptime for an X-Small | **0.0195**, $0.08 at EU list price |
+| Of the uptime, the wait after the last statement | 85% |
+
+That figure is derived from the warehouse's own statement history and Snowflake's published
+rate of one credit an hour, billed by the second with a 60-second minimum. The billing view
+for the hour landed later and also holds other work run on the warehouse in that hour; its
+figure for the day's own interval is being confirmed.
+
+The day costs 8 cents on Snowflake against 68 cents on Databricks, but that is the
+idle setting, not the platform: Databricks ran at its default 10-minute auto-stop, and a
+serverless SQL warehouse can be set to stop after one minute through its API. An hour awake
+costs about the same on the two smallest sizes, $3.90 against $3.64, so the monthly picture
+follows the hours awake:
+
+| How the X-Small warehouse is used | Hours awake a month | A month at $3.90 a credit |
+|---|---:|---:|
+| Woken once a day for the build and the reports, 60 s auto-suspend | 0.6 | $2 |
+| Awake through EU working hours | 264 | $1,030 |
+| Awake all month | 730 | $2,847 |
+
+Criterion 5 passes on Snowflake as on Databricks; on both, the bill is set by how long the
+warehouse stays awake, not by the work.
+
 ## Operability: what Terraform can own
 
 The governance above was built by API and SQL. [`poc/databricks/terraform/`](../poc/databricks/terraform/main.tf)
@@ -212,6 +328,38 @@ policy step, and a change to the function is reviewed like a change to the polic
 resource declares attribute-based row filters, which were not exercised here. Nothing
 broke on the platform's side; the one failure in the run was in my own check, which inserted
 values in declared order while Terraform had created the columns in a map's key order.
+
+[`poc/snowflake/terraform/`](../poc/snowflake/terraform/main.tf) declares the same objects on
+Snowflake (OpenTofu 1.13.9, Snowflake provider 2.24.0):
+
+| Object | Resource | In Terraform |
+|---|---|---|
+| The schema and the `users` table | `snowflake_schema`, `snowflake_table` | ✔ |
+| The classification tag | `snowflake_tag` | ✔ |
+| Each column's classification | `snowflake_tag_association` (2) | ✔ |
+| The masking policy, its body included | `snowflake_masking_policy` | ✔ |
+| The policy attached to the tag | the tag's `masking_policies` argument | ✔ |
+| The reader role and the grants | `snowflake_account_role`, `snowflake_grant_privileges_to_account_role` (4) | ✔ |
+
+| Step | Exit | Seconds |
+|---|---:|---:|
+| Apply everything but the policy's attachment to the tag | 0 | 4.7 |
+| Apply everything | 0 | 5.2 |
+| Plan again | 0, no changes | 3.6 |
+| Destroy | 1: `Policy MASK_PERSONAL cannot be dropped/replaced as it is associated with one or more entities` | 7.4 |
+| Detach the policy from the tag, then destroy | 0, 0 | 5.5, 11.2 |
+
+Eleven resources, every object in Terraform, and no SQL step: the policy's body is part of its
+resource, so a change to what the mask does is a reviewed plan. A row read back through the
+owner role showed `email` and `full_name` as `***`, and through the reader role showed them.
+
+Three things broke on the way, all on the provider's side, and each is now in the
+configuration. The first apply, in one pass, failed because the policy was created before the
+tag it names; the attachment is a second apply. The plan after the apply wanted to change the
+table, because the tag's policy reads back as a masking policy on each tagged column; an
+ignore rule on those columns made it clean. And destroy fails while the policy is attached,
+so tearing down is a detach and then a destroy. None took more than one run to fix, but all
+three would surprise a team the first time.
 
 ---
 

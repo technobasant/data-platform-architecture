@@ -1,0 +1,426 @@
+{
+  "snowflake": "Snowflake Enterprise, AWS",
+  "version": "10.42.104",
+  "region": "AWS_AP_SOUTH_1",
+  "started": "2026-11-30T18:06:00+00:00",
+  "masking": {
+    "columns_in_contract": 26,
+    "personal_columns": 2,
+    "columns_tagged": 27,
+    "columns_tagged_personal": 3,
+    "checked": [
+      {
+        "column": "users.email",
+        "masked": true
+      },
+      {
+        "column": "users.full_name",
+        "masked": true
+      },
+      {
+        "column": "support_contacts.phone",
+        "masked": true
+      }
+    ],
+    "masked": 3,
+    "added_after_policy_masked": true,
+    "non_personal_readable": true,
+    "attach_policy_to_tag": "attached",
+    "reader_role_sees_the_value": {
+      "reader_role_as_primary": true,
+      "owner_role_with_secondary_roles_all": true,
+      "owner_role_with_secondary_roles_none_masked": true
+    },
+    "data_types": {
+      "personal_columns_that_are_not_strings": [
+        "birth_date DATE",
+        "phone_number NUMBER"
+      ],
+      "read_with_only_the_string_policy": {
+        "birth_date": "1990-04-12",
+        "phone_number": "442079460000"
+      },
+      "second_string_policy_on_the_tag": "391837 (23001): SQl execution error: Tag is already assigned to a masking policy MASK_PERSONAL with same data-type.",
+      "date_policy_on_the_tag": "attached",
+      "read_with_string_and_date_policies": {
+        "birth_date": "None",
+        "phone_number": "442079460000"
+      },
+      "number_policy_created": "created",
+      "number_policy_on_the_tag": "attached",
+      "read_with_string_date_and_number_policies": {
+        "birth_date": "None",
+        "phone_number": "None"
+      },
+      "policies_on_the_tag": [
+        "MASK_PERSONAL",
+        "MASK_PERSONAL_DATE",
+        "MASK_PERSONAL_NUMBER"
+      ]
+    }
+  },
+  "row_filter": {
+    "accounts_in_table": 5,
+    "rows_per_account": 200,
+    "mapped_to_2": {
+      "accounts_visible": 1,
+      "rows": 200,
+      "account": 2
+    },
+    "mapped_to_4": {
+      "accounts_visible": 1,
+      "rows": 200,
+      "account": 4
+    },
+    "two_roles_at_once": {
+      "DPA_POC_ACCT_A": {
+        "accounts_visible": 1,
+        "rows": 200,
+        "account": 2
+      },
+      "DPA_POC_ACCT_B": {
+        "accounts_visible": 1,
+        "rows": 200,
+        "account": 4
+      }
+    },
+    "owner_role_unmapped_sees_rows": 0,
+    "filter_on_a_session_variable": {
+      "dollar_variable": {
+        "create_policy": "created",
+        "attach_to_table": "attached",
+        "variable_set_to_3": {
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 3
+        },
+        "variable_set_to_4": {
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 4
+        },
+        "variable_set_to_5": {
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 5
+        },
+        "caller_role_sets_its_own_variable": {
+          "role": "DPA_POC_ACCT_A",
+          "set_to_2": {
+            "accounts_visible": 1,
+            "rows": 200,
+            "account": 2
+          },
+          "set_to_4": {
+            "accounts_visible": 1,
+            "rows": 200,
+            "account": 4
+          },
+          "caller_can_choose_its_account": true
+        },
+        "getvariable_lowercase_name_returns": null,
+        "getvariable_uppercase_name_returns": "4",
+        "variable_unset": "090203 (42601): Compilation of SQL UDF failed: SQL compilation error: error line 1 at position 8 Session variable '$ACCOUNT_ID' does not exist"
+      },
+      "getvariable": {
+        "create_policy": "created",
+        "attach_to_table": "attached",
+        "variable_set_to_3": {
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 3
+        },
+        "variable_set_to_4": {
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 4
+        },
+        "variable_set_to_5": {
+          "accounts_visible": 1,
+          "rows": 200,
+          "account": 5
+        },
+        "caller_role_sets_its_own_variable": {
+          "role": "DPA_POC_ACCT_A",
+          "set_to_2": {
+            "accounts_visible": 1,
+            "rows": 200,
+            "account": 2
+          },
+          "set_to_4": {
+            "accounts_visible": 1,
+            "rows": 200,
+            "account": 4
+          },
+          "caller_can_choose_its_account": true
+        },
+        "getvariable_lowercase_name_returns": null,
+        "getvariable_uppercase_name_returns": "4",
+        "variable_unset": {
+          "accounts_visible": 0,
+          "rows": 0,
+          "account": null
+        }
+      }
+    },
+    "filter_on_current_session": {
+      "create_policy": "created",
+      "attach_to_table": "attached",
+      "rows_before_the_session_is_mapped": 0,
+      "after_the_session_is_mapped_to_3": {
+        "accounts_visible": 1,
+        "rows": 200,
+        "account": 3
+      }
+    }
+  },
+  "erasure": {
+    "permanent": {
+      "table_kind": "permanent",
+      "rows_of_the_user": 100,
+      "retention_days_at_delete": 1,
+      "storage_before_delete": {
+        "at": "2026-11-30T18:09:21+00:00",
+        "listed": false
+      },
+      "after_delete": {
+        "rows_deleted": 100,
+        "current_rows": 0,
+        "time_travel_rows": 100
+      },
+      "storage_after_delete": [
+        {
+          "seconds_after": 0,
+          "at": "2026-11-30T18:09:21+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 30,
+          "at": "2026-11-30T18:09:52+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 61,
+          "at": "2026-11-30T18:10:23+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 91,
+          "at": "2026-11-30T18:10:53+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 122,
+          "at": "2026-11-30T18:11:24+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 153,
+          "at": "2026-11-30T18:11:54+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 183,
+          "at": "2026-11-30T18:12:25+00:00",
+          "listed": false
+        }
+      ],
+      "set_retention_0": "set",
+      "time_travel_after_retention_0": "000707 (02000): Time travel data is not available for table USER_EVENTS_PERMANENT. The requested time is either beyond the allowed time travel period or before the object creation time.",
+      "current_rows_after": 0,
+      "storage_after_retention_0": [
+        {
+          "seconds_after": 0,
+          "at": "2026-11-30T18:12:26+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 30,
+          "at": "2026-11-30T18:12:57+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 61,
+          "at": "2026-11-30T18:14:00+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 124,
+          "at": "2026-11-30T18:14:31+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 155,
+          "at": "2026-11-30T18:15:01+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 186,
+          "at": "2026-11-30T18:15:32+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 216,
+          "at": "2026-11-30T18:16:03+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 247,
+          "at": "2026-11-30T18:16:33+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 278,
+          "at": "2026-11-30T18:17:04+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 308,
+          "at": "2026-11-30T18:17:35+00:00",
+          "listed": false
+        }
+      ],
+      "failsafe_days_documented": 7,
+      "failsafe_expiry_measured": false
+    },
+    "transient": {
+      "table_kind": "transient",
+      "rows_of_the_user": 100,
+      "retention_days_at_delete": 1,
+      "storage_before_delete": {
+        "at": "2026-11-30T18:17:36+00:00",
+        "listed": false
+      },
+      "after_delete": {
+        "rows_deleted": 100,
+        "current_rows": 0,
+        "time_travel_rows": 100
+      },
+      "storage_after_delete": [
+        {
+          "seconds_after": 0,
+          "at": "2026-11-30T18:17:37+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 30,
+          "at": "2026-11-30T18:18:07+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 61,
+          "at": "2026-11-30T18:18:38+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 91,
+          "at": "2026-11-30T18:19:08+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 122,
+          "at": "2026-11-30T18:19:39+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 153,
+          "at": "2026-11-30T18:20:10+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 183,
+          "at": "2026-11-30T18:20:40+00:00",
+          "listed": false
+        }
+      ],
+      "set_retention_0": "set",
+      "time_travel_after_retention_0": "000707 (02000): Time travel data is not available for table USER_EVENTS_TRANSIENT. The requested time is either beyond the allowed time travel period or before the object creation time.",
+      "current_rows_after": 0,
+      "storage_after_retention_0": [
+        {
+          "seconds_after": 0,
+          "at": "2026-11-30T18:20:41+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 30,
+          "at": "2026-11-30T18:21:11+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 61,
+          "at": "2026-11-30T18:21:42+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 92,
+          "at": "2026-11-30T18:22:12+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 122,
+          "at": "2026-11-30T18:22:43+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 152,
+          "at": "2026-11-30T18:23:13+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 183,
+          "at": "2026-11-30T18:23:44+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 213,
+          "at": "2026-11-30T18:24:14+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 244,
+          "at": "2026-11-30T18:24:44+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 274,
+          "at": "2026-11-30T18:25:15+00:00",
+          "listed": false
+        },
+        {
+          "seconds_after": 304,
+          "at": "2026-11-30T18:25:45+00:00",
+          "listed": false
+        }
+      ],
+      "failsafe_days_documented": 0,
+      "failsafe_expiry_measured": false
+    }
+  },
+  "erasure_storage": {
+    "permanent": {
+      "information_schema": {
+        "at": "2026-11-30T19:27:18+00:00",
+        "listed": false
+      },
+      "account_usage": {
+        "active_bytes": 0,
+        "time_travel_bytes": 0,
+        "failsafe_bytes": 0,
+        "retained_for_clone_bytes": 0
+      }
+    },
+    "transient": {
+      "information_schema": {
+        "at": "2026-11-30T19:27:20+00:00",
+        "listed": false
+      },
+      "account_usage": {
+        "active_bytes": 10240,
+        "time_travel_bytes": 10240,
+        "failsafe_bytes": 0,
+        "retained_for_clone_bytes": 0
+      }
+    }
+  }
+}
