@@ -30,8 +30,9 @@ reviewed and logged. Grants written table by table drift as tables are added.
 ## Decision
 
 Proposed until both halves of the proof of concept have measured it (criterion 3 of
-[0005](0005-databricks-or-snowflake.md)); the Databricks half is in
-[11. Proof of concept](../docs/11-proof-of-concept.md):
+[0005](0005-databricks-or-snowflake.md)); both halves are in
+[11. Proof of concept](../docs/11-proof-of-concept.md). On Snowflake a tag holds one masking
+policy per data type, so the personal tag carries a string, a date and a number policy:
 
 - Every column is classified in the dbt model's YAML (public, internal, confidential,
   personal); the build applies the tag in the catalog.

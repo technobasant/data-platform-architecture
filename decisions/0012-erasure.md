@@ -31,7 +31,7 @@ tables add 7 days of Fail-safe after Time Travel, which no customer can shorten.
 ## Decision
 
 Proposed until the proof of concept has measured the timeline on both platforms (criterion 4
-of [0005](0005-databricks-or-snowflake.md)); the Databricks half is measured
+of [0005](0005-databricks-or-snowflake.md)); both halves are measured
 ([11. Proof of concept](../docs/11-proof-of-concept.md#erasure-through-time-travel)):
 
 - Personal data is kept to staging and named marts, with identifiers in a small set of
@@ -66,8 +66,11 @@ of [0005](0005-databricks-or-snowflake.md)); the Databricks half is measured
   UniForm, deletion vectors are refused, so the `DELETE` itself rewrites the files and no
   purge is needed; time travel still returned every deleted row until the retention passed
   and `VACUUM` ran. The same 15 days hold, with one step fewer.
-- Transient or managed-retention table types may be needed for raw layers on Snowflake to
-  avoid Fail-safe; the Snowflake half of the proof of concept decides.
+- On Snowflake, Time Travel returned every deleted row until the table's retention ended and
+  refused afterwards; a permanent table then keeps 7 days of Fail-safe that only Snowflake
+  can recover from. With the 7-day retention [0015](0015-restore-points.md) needs, a request
+  is beyond the customer's recovery within 14 days and anyone's within 21. Transient tables
+  have no Fail-safe; they suit raw layers that can be reloaded from source, not marts.
 - Backups outside the platform (exports, the old S3 dumps of deleted events) are in scope,
   and the old dumps are deleted when the platform holds the history.
 

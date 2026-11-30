@@ -305,6 +305,72 @@ dpa_audit_query:
   file: results/poc-databricks-governance.json
   check: {json: results/poc-databricks-governance.json, expr: 'str(len({r["column"] for r in d["audit"]["reads"]})) + " of " + str(d["audit"]["columns_tagged_personal"])'}
 
+# The Snowflake half of the proof of concept (docs/11-proof-of-concept.md).
+
+sf_tag_masking:
+  value: "3 of 3"
+  label: "personal string columns masked on Snowflake by one policy attached to the classification tag, including a column on a table created after the policy"
+  method: "Snowflake Enterprise 10.42 on AWS: a tag `class`; the product contract's four tables created and all 26 columns tagged from the contract; one string masking policy attached to the tag; every non-personal column stayed readable"
+  repo: data-platform-architecture
+  file: results/poc-snowflake.json
+  check: {json: results/poc-snowflake.json, expr: 'str(d["masking"]["masked"]) + " of " + str(len(d["masking"]["checked"]))'}
+
+sf_masking_per_type:
+  value: "3 policies"
+  label: "on the personal tag, one per data type: a personal DATE and a personal NUMBER column stayed readable under the string policy until a policy of their own type was attached"
+  method: "Snowflake Enterprise 10.42: a second string policy on the same tag was refused (391837, Tag is already assigned to a masking policy with same data-type); a date and a number policy attached to the tag masked the other two columns"
+  repo: data-platform-architecture
+  file: results/poc-snowflake.json
+  check: {json: results/poc-snowflake.json, expr: 'str(len(d["masking"]["data_types"]["policies_on_the_tag"])) + " policies"'}
+
+sf_row_filter_identity:
+  value: "1 of 5"
+  label: "accounts visible on Snowflake through a row access policy keyed to the caller's role"
+  method: "a row access policy on account_id that admits the accounts mapped to CURRENT_ROLE() in a mapping table; moving the mapping moved the scope, two roles each saw their own account, an unmapped role saw no rows"
+  repo: data-platform-architecture
+  file: results/poc-snowflake.json
+  check: {json: results/poc-snowflake.json, expr: 'str(d["row_filter"]["mapped_to_2"]["accounts_visible"]) + " of " + str(d["row_filter"]["accounts_in_table"])'}
+
+sf_session_variable_filter:
+  value: "caller-chosen"
+  label: "the account a restricted role read through a Snowflake row access policy keyed to a session variable, after setting the variable itself"
+  method: "Snowflake Enterprise 10.42: row access policies on $account_id and on GETVARIABLE('ACCOUNT_ID') scoped each request to the account set; a session under a restricted role ran SET account_id = 2, then 4, and read that account's 200 rows each time"
+  repo: data-platform-architecture
+  file: results/poc-snowflake.json
+  check: {json: results/poc-snowflake.json, expr: '"caller-chosen" if [d["row_filter"]["filter_on_a_session_variable"][v]["caller_role_sets_its_own_variable"]["set_to_" + str(n)]["account"] for v in ("dollar_variable", "getvariable") for n in (2, 4)] == [2, 4, 2, 4] else "bound"'}
+
+sf_erasure_time_travel:
+  value: "100 of 100"
+  label: "rows of an erased user still returned by Snowflake Time Travel after DELETE; refused once the table's retention was set to 0, after which a permanent table keeps 7 days of Fail-safe"
+  method: "Snowflake Enterprise 10.42: a permanent and a transient table with 1-day retention, DELETE of one user's 100 rows, AT/BEFORE the delete returned all 100; with DATA_RETENTION_TIME_IN_DAYS = 0 Time Travel answered 000707; Fail-safe (7 days permanent, none transient) is documented, not measured"
+  repo: data-platform-architecture
+  file: results/poc-snowflake.json
+  check: {json: results/poc-snowflake.json, expr: 'str(d["erasure"]["permanent"]["after_delete"]["time_travel_rows"]) + " of " + str(d["erasure"]["permanent"]["rows_of_the_user"])'}
+
+sf_bi_speed:
+  value: "7.83 s"
+  label: "the slowest BI report's median on the smallest Snowflake warehouse with eight analysts at once; 1.78 s with two"
+  method: "the four queries of baseline/analytics.sql on the brief's data at today's scale (31.5 million events), Snowflake Enterprise 10.42, an X-Small warehouse with one cluster, result cache off in every session; every statement found in the query history, none from the cache, none queued"
+  repo: data-platform-architecture
+  file: results/poc-snowflake-workload.json
+  check: {json: results/poc-snowflake-workload.json, expr: 'str(max(v["seconds_median"] for v in d["speed"]["analysts_8"]["by_query"].values())) + " s"'}
+
+sf_terraform_coverage:
+  value: "8 of 8"
+  label: "governance objects Terraform owned on Snowflake, the masking policy's body included, with a clean plan after applying; it took two applies, an ignore rule for one drift and a detach before destroy"
+  method: "OpenTofu 1.13.9 and the Snowflake provider 2.24.0 from an empty state: schema, tag, table, column tags, masking policy, the policy on the tag, reader role, grants; eleven resources; a row read back masked for the owner and readable for the reader"
+  repo: data-platform-architecture
+  file: results/poc-snowflake-terraform.json
+  check: {json: results/poc-snowflake-terraform.json, expr: 'str(sum(v == "✔" for v in d["coverage"].values())) + " of " + str(len(d["coverage"]))'}
+
+sf_day_credits:
+  value: "0.0195 credits"
+  label: "for one day's build and reports on the smallest Snowflake warehouse: 10 s of work, 70 s awake with a 60-second auto-suspend, 85% of it the wait"
+  method: "Snowflake Enterprise 10.42, an X-Small warehouse started from suspended at the top of an hour; the daily build (350,000 events, three days of the usage mart, the contract check) and the four reports by two analysts; uptime from the statements in INFORMATION_SCHEMA.QUERY_HISTORY plus the auto-suspend, at 1 credit an hour; $0.08 at the Enterprise price in AWS EU Dublin"
+  repo: data-platform-architecture
+  file: results/poc-snowflake-workload.json
+  check: {json: results/poc-snowflake-workload.json, expr: 'str(round(d["bill"]["derived"]["credits"], 4)) + " credits"'}
+
 
 # CDC and migration slice (cdc/THRESHOLDS.md, criteria set before the first run). A capture
 # process stands in for the managed CDC service, reading the same logical-replication stream
