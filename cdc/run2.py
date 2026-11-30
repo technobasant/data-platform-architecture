@@ -216,7 +216,8 @@ def phase_c6() -> None:
             "users_updated_after": len(user_rows),
             "change_records_in_raw_for_that_transaction": users_in_raw,
             "raw_rows_with_the_column": users_key_in_raw,
-            "decisions": decisions(con, "users"),
+            "decisions_on_users_in_the_session": decisions(con, "users"),
+            "decisions_note": "the check made at the session's first users change, before the column was added; adding it changed nothing the stream carries for users, so no new check ran",
             "why": "users is published with an explicit column list; a new column is not in it until the list is changed",
         },
         "staging": {

@@ -541,7 +541,7 @@ def phase_report(quick: bool) -> None:
     c1 = {"changes_measured": lag[0], "window_seconds": c1p["seconds"], "rate_events_per_second": RATE,
           "p50_s": round(lag[1], 3), "p95_s": round(lag[2], 3), "p99_s": round(lag[3], 3), "max_s": round(lag[4], 3), "min_s": round(lag[5], 3),
           "limit_s": 900, "clock_offset_host_to_primary_s": {"min": min(offsets), "max": max(offsets)},
-          "flush_interval_s": 1.0, "pass": lag[2] <= 900}  # fmt: skip
+          "flush_interval_s": 1.0, "confirm_interval_s": 5.0, "pass": lag[2] <= 900}  # fmt: skip
     # C3
     with_col = con.execute(
         "select count(*) from raw_changes where strpos(\"row\", 'last_seen_at') > 0 or strpos(key, 'last_seen_at') > 0"

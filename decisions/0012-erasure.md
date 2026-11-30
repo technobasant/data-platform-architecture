@@ -52,9 +52,9 @@ of [0005](0005-databricks-or-snowflake.md)); the Databricks half is measured
   `last_seen_at` ([0002](0002-cdc-from-the-product-database.md)). Deleting by key in `raw`
   covers them; the cost is the size of the rewrite, not a gap.
 - A CDC delete closes the person's Type 2 row and leaves its columns as they were; only the
-  erasure job blanks them, so a deleted user is not the same as an erased one. The product
-  keeps a deleted account's events (its schema does not cascade them), so an erasure keyed
-  by account must reach `events` too.
+  erasure job blanks them, so a deleted user is not the same as an erased one. Deleting an
+  account in the product leaves its events behind (nothing ties `events` to `accounts`), so
+  an erasure keyed by account must reach `events` too.
 - On Databricks, a `DELETE` alone erases nothing: with deletion vectors it rewrites no file,
   and every earlier version returns the rows. The weekly erasure job deletes and runs
   `REORG … APPLY (PURGE)`; `VACUUM` runs daily, on its own schedule, and once the table's

@@ -130,9 +130,15 @@ def initial_copy(con, cur, op: str = "S") -> int:
     `op` marks the copied rows: 'S' for the first snapshot, 'R' for a re-snapshot after the slot
     was lost; staging reconciles 'R' rows against what it already holds."""
     log(con, "snapshot_start", op=op)
+    if op == "R":  # until resnapshot_done, a restart must copy every table again (see main)
+        con.execute("insert or replace into capture_state values ('resnapshot_pending', '')")
     cur.execute(f"CREATE_REPLICATION_SLOT {SLOT} LOGICAL pgoutput (SNAPSHOT 'export')")
     _slot, consistent_point, snapshot_name, _plugin = cur.fetchone()
     lsn = pgoutput.parse_lsn(consistent_point)
+    if op == "R":
+        con.execute(
+            "insert or replace into capture_state values ('resnapshot_pending', ?)", [consistent_point]
+        )
     src = psycopg2.connect(DSN)
     src.autocommit = True
     sc = src.cursor()
@@ -184,6 +190,7 @@ def initial_copy(con, cur, op: str = "S") -> int:
         con.execute("insert or replace into capture_state values ('published', ?)", [json.dumps(published)])
     state = "snapshot_done" if op == "S" else "resnapshot_done"
     con.execute("insert or replace into capture_state values (?, ?)", [state, consistent_point])
+    con.execute("delete from capture_state where k = 'resnapshot_pending'")
     log(con, state, consistent_point=consistent_point, rows=seq, taken_at=taken_at.isoformat())
     return lsn
 
@@ -305,11 +312,21 @@ def main() -> None:
             drop_slot(cur)
         con.execute("delete from raw_changes")
         initial_copy(con, cur)
-    elif not exists:
-        if not args.resnapshot:
-            raise SystemExit("the slot is gone: start with --resnapshot to recreate it and copy again")
-        write_status("snapshot")
-        initial_copy(con, cur, op="R")
+    else:
+        pending = con.execute("select v from capture_state where k = 'resnapshot_pending'").fetchone()
+        if pending:  # a re-snapshot that did not finish: its slot and partial copy go, and it starts over
+            write_status("snapshot")
+            if exists:
+                drop_slot(cur)
+            if pending[0]:
+                con.execute("delete from raw_changes where op = 'R' and commit_lsn = ?",
+                            [pgoutput.parse_lsn(pending[0])])  # fmt: skip
+            initial_copy(con, cur, op="R")
+        elif not exists:
+            if not args.resnapshot:
+                raise SystemExit("the slot is gone: start with --resnapshot to recreate it and copy again")
+            write_status("snapshot")
+            initial_copy(con, cur, op="R")
     stream(con, cur, ctl, args.flush_interval, args.confirm_interval)
 
 

@@ -10,7 +10,7 @@ database by a stalled CDC slot, pages the product's on-call.
 | Signal | Threshold | Goes to | Why |
 |---|---|---|---|
 | WAL retained by the CDC slot on RDS | 20% of free storage | the product's on-call | the only way the platform can hurt the product; at the brief's write rate a stopped slot retained 3.65 MB a minute, about 98 hours to the alert per 100 GiB free ([measured](../cdc/README.md)) |
-| CDC lag, raw behind the product | 5 min | data team, business hours | the contract allows 15 minutes, and normal lag was about a second at the brief's peak; alerting at 5 leaves time to act before the contract is broken |
+| CDC lag, raw behind the product | 5 min beyond the chosen service's normal delivery interval | data team, business hours | the contract allows 15 minutes. The lab's capture ran about a second behind at the brief's peak, but a managed service that lands changes in batches is behind by its interval as a matter of course, so the line is set from the service once chosen ([0005](../decisions/0005-databricks-or-snowflake.md)); one that cannot deliver well inside 15 minutes does not meet the contract. Out of hours a breach is found in the morning, like the platform's other failures in stage 1 |
 | Each mart's last successful build | 06:00 UTC | data team | Q5 |
 | A day held by a quality gate | any | data team | [0014](../decisions/0014-quality-gates.md) |
 | Per-day event count, for days the product has already purged | falls below yesterday's count for that day | data team | the platform should ignore the product's 90-day purge on `events` ([0002](../decisions/0002-cdc-from-the-product-database.md)); a fall means a delete leaked through |
@@ -45,11 +45,15 @@ database by a stalled CDC slot, pages the product's on-call.
   connector cannot catch up, drop the slot: the product comes first.
 - **Lost** (RDS failover or major-version upgrade): recreate the slot and re-snapshot the
   captured tables, then rebuild staging and run the reconciliation suite. Rehearsed at the
-  lab copy's size (31.2 million rows): 113 s from the new slot to a green suite, nothing
-  lost. What the snapshot cannot give back is history inside the gap: a record changed
+  lab copy's size (31.2 million rows): 113 s from the new slot to a green suite, with the
+  lab's capture process rather than a managed service's full load; no row's current state
+  was lost and every event in the gap arrived. What the snapshot cannot give back is history inside the gap: a record changed
   twice shows only its last state, and a delete is dated at the snapshot, not when it
   happened. Record the gap's start and end in `audit`, so a report over that window can say
   so.
+  If capture stops part-way through the re-snapshot, start it again: it drops the new slot
+  and its partial copy and copies every table again (rehearsed: killed after three of four
+  tables, the restart copied all four and the suite was green).
 - **Before an RDS major-version upgrade:** plan the re-snapshot with the product team.
 
 ### A bad write

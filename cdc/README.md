@@ -20,10 +20,24 @@ brief's peak of 12 events a second.
 | C6 | an added column non-breaking | **pass** on `accounts` (accepted in 0.6 s, reached raw). Finding: a column added to `users` never reaches raw, because `users` is published with a column list |
 | C7 | a rename breaking, quarantined | **pass**: decided 0.63 s after the first change; 231 changes held, 0 loaded under the old mapping; other tables equal to the source |
 | C8 | reconciliation both sides | **pass**: rows, 29 days of events (every day with events in the window), 24 months of invoices to the cent; 10 s; both deliberate breaks caught |
-| C9 | cutover of one reader ≤ 15 min | **pass**: 27.1 s, every check green |
+| C9 | cutover of one reader ≤ 15 min | **pass**: 27.1 s, reconciliation green up to a fixed time 40 s before the decision |
 | C10 | rollback ≤ 5 min | **pass**: 6.6 s, same answers as before the cutover |
-| C11 | slot lost, nothing lost | **pass**: 0 lost; 113 s from the new slot to a green suite (snapshot of 31.2 million rows 52 s). Finding: records changed twice in the gap keep only their last state (10 of 10), and gap deletes are dated at the snapshot |
+| C11 | slot lost, nothing lost | **pass**: no row's current state lost, every gap event arrived; 113 s from the new slot to a green suite (snapshot of 31.2 million rows 52 s). Finding: records changed twice in the gap keep only their last state (10 of 10), and gap deletes are dated at the snapshot |
 | C12 | WAL retained by a stopped slot | measured: 3.65 MB a minute, about 98 hours to the 20% alert per 100 GiB free |
+
+Capture writes to `raw` once a second and confirms a position to the database every 5 s,
+only after the write.
+
+### Known limit of the stand-in
+
+psycopg2 (2.9) moves the position it reports to the server's WAL end when a keepalive
+arrives and the last message it received is at or below the last position capture
+confirmed. The changes of a long transaction that overlapped later commits carry earlier
+positions than those commits, so a keepalive in the middle of one could confirm it while
+capture still holds it in memory, and a crash at that moment would lose it. At the default
+`wal_sender_timeout` the server sends such a keepalive only after 30 s without a reply, and psycopg2 replies every 10 s
+while capture reads, so it takes capture stalling for half a minute mid-transaction. No run
+lost a change. The managed service replaces this process in the design.
 
 What these feed is in [0002](../decisions/0002-cdc-from-the-product-database.md),
 [0012](../decisions/0012-erasure.md), [0013](../decisions/0013-contracts-at-the-producer.md),

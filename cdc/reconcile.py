@@ -132,7 +132,9 @@ def day_counts(stg, as_of):
 
 def events_per_day(src_days: dict, stg_days: dict, last: date) -> dict:
     first = last - timedelta(days=89)
-    purged = sorted(d for d in stg_days if d not in src_days or src_days[d] == 0)
+    # Only a day older than the window can have been purged; inside it, rows staging has and the
+    # source does not are a mismatch, not a purge.
+    purged = sorted(d for d in stg_days if d < first and src_days.get(d, 0) == 0)
     window = [first + timedelta(days=i) for i in range(90)]
     bad = [{"day": str(d), "source": src_days.get(d, 0), "staging": stg_days.get(d, 0)}
            for d in window if d not in purged and src_days.get(d, 0) != stg_days.get(d, 0)]  # fmt: skip

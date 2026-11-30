@@ -87,7 +87,8 @@
      "min": -0.0017,
      "max": -0.0004
     },
-    "flush_interval_s": 1.0
+    "flush_interval_s": 1.0,
+    "confirm_interval_s": 5.0
    },
    "pass": true,
    "method": "Steady writes at 12 events a second for 10.5 minutes (event inserts, last_seen_at updates, user updates) with capture streaming; lag = captured_at - commit_ts per change, joined to the workload log by transaction id so only that window counts. commit_ts is the primary's commit time from pgoutput's Begin; captured_at is the host clock moved onto the primary's clock by the measured offset."

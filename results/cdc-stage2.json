@@ -79,7 +79,7 @@
      "users_updated_after": 20,
      "change_records_in_raw_for_that_transaction": 20,
      "raw_rows_with_the_column": 0,
-     "decisions": [
+     "decisions_on_users_in_the_session": [
       {
        "verdict": "accept",
        "breaking": false,
@@ -96,6 +96,7 @@
        }
       }
      ],
+     "decisions_note": "the check made at the session's first users change, before the column was added; adding it changed nothing the stream carries for users, so no new check ran",
      "why": "users is published with an explicit column list; a new column is not in it until the list is changed"
     },
     "staging": {

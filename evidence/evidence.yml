@@ -314,7 +314,7 @@ dpa_audit_query:
 cdc_lag_p95:
   value: "1.1 s"
   label: "p95 from a commit on the product database to the change in raw, at the brief's peak of 12 events a second; the contract allows 15 minutes"
-  method: "8,885 changes over 10.5 minutes; p50 0.58 s, max 1.11 s, with capture confirming to the database once a second after each write to raw; clocks within 2 ms. Measures the platform's side of the stream, not a vendor's throughput"
+  method: "8,885 changes over 10.5 minutes; p50 0.58 s, max 1.11 s, with capture writing to raw once a second and confirming a position to the database every 5 s, only after the write; clocks within 2 ms. Measures the platform's side of the stream, not a vendor's throughput"
   repo: data-platform-architecture
   file: results/cdc-stage1.json
   check: {json: results/cdc-stage1.json, expr: 'format(d["criteria"][0]["measured"]["p95_s"], ".1f") + " s"'}
@@ -322,7 +322,7 @@ cdc_lag_p95:
 cdc_crash_lost:
   value: "0 of 10,579"
   label: "changes lost when capture was killed mid-batch and restarted from the position the database had confirmed"
-  method: "two minutes of steady writes with every write logged; capture killed and restarted; raw held 29 duplicates, removed by log position, and staging none; every table equal to the source afterwards, content included"
+  method: "two minutes of steady writes with every write logged; capture killed and restarted; raw held 29 duplicates, removed by log position, and staging none; every table equal to the source afterwards, accounts, users and plans by content and events by count and per day"
   repo: data-platform-architecture
   file: results/cdc-stage1.json
   check: {json: results/cdc-stage1.json, expr: 'str(d["criteria"][1]["measured"]["writes_missing_from_raw"]) + " of " + format(d["criteria"][1]["measured"]["writes_logged"], ",")'}
@@ -370,14 +370,14 @@ cdc_new_column_unpublished:
 cdc_rename_quarantine:
   value: "0 of 231"
   label: "users changes loaded under the old mapping after users.email was renamed; the contract check marked it breaking 0.63 s after the first change and users stopped in quarantine while the other tables kept loading"
-  method: "the rename from the contract's own breaking fixture, made while capture ran; the check runs on the schema the stream announces before the first change under it; the other tables stayed equal to the source, content included"
+  method: "the rename from the contract's own breaking fixture, made while capture ran; the check runs on the schema the stream announces before the first change under it; the other tables stayed equal to the source, accounts and plans by content and events by count"
   repo: data-platform-architecture
   file: results/cdc-stage2.json
   check: {json: results/cdc-stage2.json, expr: 'str(d["criteria"][1]["measured"]["users"]["stg_users_versions_starting_at_or_after_first_dml"]) + " of " + str(d["criteria"][1]["measured"]["quarantine"]["users"]["rows_held_back"])'}
 
 cdc_reconcile_suite:
   value: "10 s"
-  label: "the whole reconciliation suite: rows per table, events per day for the last 90 days, invoice totals per month to the cent; one cent on one invoice and one missing event were both caught"
+  label: "the whole reconciliation suite: rows per table, events per day for every day with events in the last 90 days (29 in the lab's data), invoice totals per month to the cent; one cent on one invoice and one missing event were both caught"
   method: "staging against the source after 90 s of steady writes and the scripted deletes, plan changes and purge; invoice totals against a Parquet stand-in for the Stripe export, rewritten from the source before each run, so it tests the load path and exact decimals, not independence from the source; 24 of 24 months equal, 11,703,257.00 on both sides"
   repo: data-platform-architecture
   file: results/cdc-stage2.json
@@ -385,16 +385,16 @@ cdc_reconcile_suite:
 
 cdc_cutover:
   value: "27 s"
-  label: "cutover of one reader, from the decision to the first report answered by the platform, with every check green; rolling it back to the replica took 6.6 s with the same answers as before"
-  method: "three reports over 90 days answered by the streaming replica and by staging up to a fixed as-of time while the product kept writing: drain 1.8 s, build staging 7.2 s, reconciliation 10.1 s, compare the three reports 7.4 s, switch 0.1 s. Times the work around the switch; the waves' calendar estimates are not tested"
+  label: "cutover of one reader, from the decision to the first report answered by the platform, with every reconciliation check green; rolling it back to the replica took 6.6 s with the same answers as before"
+  method: "three reports over 90 days answered by the streaming replica and by staging up to an as-of time fixed 40.5 s before the decision while the product kept writing; rows, events per day and invoice totals compared up to that time, content not, since the source holds only its current state: drain 1.8 s, stop capture 0.5 s, build staging 7.2 s, reconciliation 10.1 s, compare the three reports 7.4 s, switch 0.1 s. Times the work around the switch; the waves' calendar estimates are not tested"
   repo: data-platform-architecture
   file: results/cdc-stage2.json
   check: {json: results/cdc-stage2.json, expr: 'format(d["criteria"][3]["measured"]["total_seconds"], ".0f") + " s"'}
 
 cdc_slot_loss:
   value: "113 s"
-  label: "from recreating a lost slot to a green reconciliation: re-snapshot 31.2 million rows (52 s), resume, rebuild and reconcile; 0 changes lost, but 10 of 10 intermediate versions made during a 3-minute gap never appeared"
-  method: "slot dropped with capture stopped while the product kept writing; the gap's 2,160 events all arrived through the snapshot and every table matched the source, content included. Records changed twice in the gap kept only their last state, and the gap's 30 deletes closed at the snapshot's time, 150 s after they happened"
+  label: "from recreating a lost slot to a green reconciliation: re-snapshot 31.2 million rows (52 s), resume, rebuild and reconcile; no row's current state lost and every event in the gap arrived, but none of the 20 intermediate versions made during a 3-minute gap appeared"
+  method: "slot dropped with capture stopped while the product kept writing; the gap's 2,160 events all arrived through the snapshot and every table matched the source, accounts, users and plans by content. The 10 accounts and 10 users changed twice in the gap kept only their last state, and the gap's 30 deletes closed at the snapshot's time, 150 s after they happened"
   repo: data-platform-architecture
   file: results/cdc-stage2.json
   check: {json: results/cdc-stage2.json, expr: 'format(d["criteria"][5]["measured"]["recovery_total_seconds"], ".0f") + " s"'}

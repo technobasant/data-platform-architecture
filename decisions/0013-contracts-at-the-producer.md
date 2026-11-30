@@ -44,10 +44,13 @@ fails until the platform's owner approves it with a migration. The contracts are
 - The producer's CI is the first line, not the only one. The same check runs on the CDC
   stream against the schema it announces before the first change under it: a breaking
   change that ships anyway stops that one table in quarantine, and the other tables keep
-  loading. In the lab a rename was caught within a second, and nothing loaded under the old
-  mapping. Releasing a quarantined table is the migration the platform's owner approves.
+  loading. In the lab a rename was marked breaking 0.63 s after the first change under the new
+  name, and nothing loaded under the old mapping. Releasing a quarantined table is the
+  migration the platform's owner approves.
 - A new column on `users` needs a publication change as well as a contract change, because
   that table is published with a column list ([0002](0002-cdc-from-the-product-database.md)).
+  On the tables published whole, an added column is non-breaking, so neither check stops
+  it: it lands in `raw` unclassified, and no model reads it until the contract names it.
 
 ## Revisit when
 
@@ -60,6 +63,6 @@ ingestion instead, and a breach quarantines the file.
 - **reported as breaking** what `datacontract breaking` says for the product contract with users.email renamed; an unchanged copy is not reported as breaking. The contracts CI job runs datacontract breaking original renamed, where renamed is the product contract with only users.email renamed to email_address (tests/fixtures/product-database-renamed-column.odcs.yaml); the job fails unless that command reports the change as breaking, and also fails unless datacontract breaking original original reports no breaking change. Source: [data-platform-architecture/.github/workflows/ci.yml](https://github.com/technobasant/data-platform-architecture/blob/main/.github/workflows/ci.yml)
 - **0** breaking schema changes passed as safe, in any mode. 51 hand-labelled JSON Schema changes, each scored under BACKWARD, FORWARD and FULL; every label cross-checked by an oracle that ran 8,092 generated probe documents through a real JSON Schema validator. Source: [dataset-registry/MEASUREMENTS.md](https://github.com/technobasant/dataset-registry/blob/main/MEASUREMENTS.md)
 - **2 of 51** changes flagged as breaking that are safe, per direction. The same 51 cases; a widened and a narrowed regular expression, an added anyOf branch and an added multipleOf are flagged in both directions by design, and each truly breaks only one. Source: [dataset-registry/MEASUREMENTS.md](https://github.com/technobasant/dataset-registry/blob/main/MEASUREMENTS.md)
-- **0 of 231** users changes loaded under the old mapping after users.email was renamed; the contract check marked it breaking 0.63 s after the first change and users stopped in quarantine while the other tables kept loading. The rename from the contract's own breaking fixture, made while capture ran; the check runs on the schema the stream announces before the first change under it; the other tables stayed equal to the source, content included. Source: [data-platform-architecture/results/cdc-stage2.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage2.json)
+- **0 of 231** users changes loaded under the old mapping after users.email was renamed; the contract check marked it breaking 0.63 s after the first change and users stopped in quarantine while the other tables kept loading. The rename from the contract's own breaking fixture, made while capture ran; the check runs on the schema the stream announces before the first change under it; the other tables stayed equal to the source, accounts and plans by content and events by count. Source: [data-platform-architecture/results/cdc-stage2.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage2.json)
 - **0 of 20** changes after a nullable column was added to users that carried the new column; added to accounts, it reached raw and the contract check accepted it as non-breaking in 0.6 s. Users is published with a column list, so a new column stays out until the publication names it; accounts is published whole. Both changes made while capture and the workload ran. Source: [data-platform-architecture/results/cdc-stage2.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage2.json)
 <!-- evidence:end -->
