@@ -1,0 +1,30 @@
+# The product's database for the CDC slice: one Postgres primary with logical decoding on, the
+# same shape as its RDS instance after the one planned restart (0002). Local only: trust
+# authentication, bound to localhost. Separate project and volume from baseline/.
+name: dpa-cdc
+
+services:
+  primary:
+    image: postgres:17-bookworm
+    cpus: 2
+    mem_limit: 4g
+    shm_size: 1g
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    command: >
+      postgres -c shared_buffers=1GB -c work_mem=64MB -c maintenance_work_mem=512MB
+      -c wal_level=logical -c max_replication_slots=4 -c max_wal_senders=8 -c max_wal_size=4GB
+      -c autovacuum_naptime=10s -c track_io_timing=on -c checkpoint_timeout=30min
+      -c track_commit_timestamp=on
+    volumes:
+      - ../baseline:/baseline:ro
+      - ./:/cdc:ro
+      - primary-data:/var/lib/postgresql/data
+    ports: ["127.0.0.1:55442:5432"]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 60
+
+volumes:
+  primary-data:
