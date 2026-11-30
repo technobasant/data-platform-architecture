@@ -364,16 +364,40 @@ def busy_seconds(spans: list[tuple[datetime, datetime]]) -> float:
     return busy
 
 
-def uptime_seconds(events: list[tuple[str, datetime]]) -> float:
-    """Seconds between each RESUME_WAREHOUSE and the SUSPEND_WAREHOUSE after it."""
-    up, running_since = 0.0, None
-    for name, at in sorted(events, key=lambda e: e[1]):
+def uptime_intervals(events: list[tuple[str, str, datetime]]) -> list[tuple[datetime, datetime | None]]:
+    """The warehouse's running intervals from its events (name, state, time): from each
+    RESUME_WAREHOUSE to the SUSPEND_WAREHOUSE (COMPLETED) after it; an interval with no suspend
+    in the events has no end. A resume while running is not a new start."""
+    out: list[tuple[datetime, datetime | None]] = []
+    running_since = None
+    for name, state, at in sorted(events, key=lambda e: e[2]):
         if name == "RESUME_WAREHOUSE" and running_since is None:
             running_since = at
-        elif name == "SUSPEND_WAREHOUSE" and running_since is not None:
-            up += (at - running_since).total_seconds()
+        elif name == "SUSPEND_WAREHOUSE" and state == "COMPLETED" and running_since is not None:
+            out.append((running_since, at))
             running_since = None
-    return up
+    if running_since is not None:
+        out.append((running_since, None))
+    return out
+
+
+def derived_uptime(first_start: datetime, last_end: datetime, auto_suspend: int, minimum: int = 60) -> dict:
+    """The day's uptime from the statements alone: the warehouse resumes when the first statement
+    arrives and suspends `auto_suspend` seconds after the last one ends; each resume is billed
+    for at least `minimum` seconds."""
+    work_span = (last_end - first_start).total_seconds()
+    uptime = work_span + auto_suspend
+    billed = max(uptime, minimum)
+    return {
+        "resume_taken_as": str(first_start),
+        "suspend_taken_as": str(last_end + timedelta(seconds=auto_suspend)),
+        "auto_suspend_seconds": auto_suspend,
+        "first_statement_to_last_seconds": round(work_span, 3),
+        "uptime_seconds": round(uptime, 3),
+        "billed_seconds_with_the_minimum": round(billed, 3),
+        "credits": round(billed / 3600 * CREDITS_AN_HOUR, 6),
+        "auto_suspend_wait_share_of_uptime": round(auto_suspend / uptime, 3),
+    }
 
 
 def credit_price() -> float:
@@ -382,67 +406,102 @@ def credit_price() -> float:
 
 
 def step_bill(sf: Snowflake, day: dict) -> dict:
-    """Credits billed for the day's hour, against uptime and busy time. Says so if they have not landed."""
+    """What the day cost. `derived` comes from the warehouse's own statement history and is there
+    at once. `billed` comes from ACCOUNT_USAGE (lags up to about 3 hours): the hour's credits, the
+    warehouse events, and every uptime interval in the hour, so the day's share can be separated
+    from other work on the same warehouse. `landed` is false until the views hold the hour."""
     started = datetime.fromisoformat(day["started"])
     hour = started.replace(minute=0, second=0, microsecond=0)
-    last = datetime.fromisoformat(day["stopped"] if day["stopped"][0].isdigit() else day["last_statement"])
+    last = datetime.fromisoformat(day["last_statement"])
     until = last.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
     wh, lo, hi = sf.warehouse, f"{hour:%Y-%m-%d %H:%M:%S}", f"{until:%Y-%m-%d %H:%M:%S}"
-    columns = "START_TIME, END_TIME, CREDITS_USED, CREDITS_USED_COMPUTE, CREDITS_USED_CLOUD_SERVICES"
-    account_usage = sf.sql(f"SELECT {columns} FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY "
-                           f"WHERE WAREHOUSE_NAME = '{wh}' AND START_TIME >= '{lo}' AND START_TIME < '{hi}' "
-                           "ORDER BY 1")  # fmt: skip
-    information_schema = sf.sql(
-        f"SELECT {columns} FROM TABLE(INFORMATION_SCHEMA.WAREHOUSE_METERING_HISTORY("
-        f"DATE_RANGE_START => '{lo}'::TIMESTAMP_LTZ, DATE_RANGE_END => '{hi}'::TIMESTAMP_LTZ, "
-        f"WAREHOUSE_NAME => '{wh}')) ORDER BY 1"
-    )
-    events = sf.sql(
-        "SELECT EVENT_NAME, EVENT_STATE, TIMESTAMP FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_EVENTS_HISTORY "
-        f"WHERE WAREHOUSE_NAME = '{wh}' AND TIMESTAMP >= '{lo}' AND TIMESTAMP < '{hi}' ORDER BY TIMESTAMP"
-    )
     ids = [i for b in day["build"] for i in b["statement_ids"]] + [a["query_id"] for a in day["analysts"]]
     seen = history(
         sf, ids, hours=int((datetime.now(UTC) - hour).total_seconds() // 3600) + 2, wait_seconds=60
     )
-    spans = [(s["START_TIME"], s["END_TIME"]) for s in seen.values()]
-    busy = busy_seconds(spans)
-    up = uptime_seconds([(e[0], e[2]) for e in events if e[1] == "COMPLETED"])
     out: dict = {
         "window": [lo + " UTC", hi + " UTC"],
         "statements_in_history": f"{len(seen)} of {len(ids)}",
-        "busy_minutes": round(busy / 60, 2),
-        "queued_provisioning_seconds": round(
-            sum(int(s["QUEUED_PROVISIONING_TIME"] or 0) for s in seen.values()) / 1000, 1
-        ),
-        "build_executing_seconds": round(
-            sum(
-                int(seen[i]["EXECUTION_TIME"] or 0)
-                for b in day["build"]
-                for i in b["statement_ids"]
-                if i in seen
-            )
-            / 1000,
-            1,
-        ),
+    }
+    busy = busy_seconds([(s["START_TIME"], s["END_TIME"]) for s in seen.values()])
+    day_start = min((s["START_TIME"] for s in seen.values()), default=None)
+    day_end = max((s["END_TIME"] for s in seen.values()), default=None)
+    if day_start and day_end:
+        out["derived"] = {
+            "source": "INFORMATION_SCHEMA.QUERY_HISTORY, the day's statements by query id",
+            "first_statement_start": str(day_start),
+            "last_statement_end": str(day_end),
+            **derived_uptime(day_start, day_end, int(day["warehouse"]["auto_suspend"])),
+            "credits_at": f"{CREDITS_AN_HOUR} credit an hour (X-Small)",
+            "work_seconds": round(busy, 2),
+            "queued_provisioning_seconds": round(
+                sum(int(s["QUEUED_PROVISIONING_TIME"] or 0) for s in seen.values()) / 1000, 1
+            ),
+            "build_executing_seconds": round(
+                sum(
+                    int(seen[i]["EXECUTION_TIME"] or 0)
+                    for b in day["build"]
+                    for i in b["statement_ids"]
+                    if i in seen
+                )
+                / 1000,
+                1,
+            ),
+        }  # fmt: skip
+        out["derived"]["usd_at_the_cost_models_credit_price"] = round(
+            out["derived"]["credits"] * credit_price(), 5
+        )
+    columns = "START_TIME, END_TIME, CREDITS_USED, CREDITS_USED_COMPUTE, CREDITS_USED_CLOUD_SERVICES"
+    metering = sf.sql(f"SELECT {columns} FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY "
+                      f"WHERE WAREHOUSE_NAME = '{wh}' AND START_TIME >= '{lo}' AND START_TIME < '{hi}' "
+                      "ORDER BY 1")  # fmt: skip
+    events = sf.sql(
+        "SELECT TIMESTAMP, EVENT_NAME, EVENT_REASON, EVENT_STATE, QUERY_ID, SIZE "
+        "FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_EVENTS_HISTORY "
+        f"WHERE WAREHOUSE_NAME = '{wh}' AND TIMESTAMP >= '{lo}' AND TIMESTAMP < '{hi}' ORDER BY TIMESTAMP"
+    )
+    intervals = uptime_intervals([(e[1], e[3], e[0]) for e in events])
+    day_interval = next(
+        (iv for iv in intervals if day_start and iv[0] <= day_start + timedelta(seconds=5)
+         and (iv[1] is None or iv[1] >= day_end)),
+        None,
+    )  # fmt: skip
+    closed = day_interval is not None and day_interval[1] is not None
+    out["billed"] = {
+        "landed": bool(metering) and bool(events) and closed,
+        "source": "SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY and WAREHOUSE_EVENTS_HISTORY",
+        "metering_rows": [[str(r[0]), str(r[1]), *(float(c) for c in r[2:])] for r in metering]
+        or "not landed yet",
+        "credits_billed_in_the_window": round(sum(float(r[2]) for r in metering), 5) if metering else None,
+        "events": [[str(e[0]), *e[1:5], e[5]] for e in events] or "not landed yet",
+        "uptime_intervals": [
+            {"resume": str(a), "suspend": str(b) if b else None,
+             "seconds": round((b - a).total_seconds(), 1) if b else None}
+            for a, b in intervals
+        ],
+        "day_interval": None if not day_interval else {
+            "resume": str(day_interval[0]),
+            "suspend": str(day_interval[1]) if day_interval[1] else None,
+            "seconds": round((day_interval[1] - day_interval[0]).total_seconds(), 1) if closed else None,
+        },
+        "other_intervals_in_the_window": [
+            {"resume": str(a), "suspend": str(b) if b else None,
+             "seconds": round((b - a).total_seconds(), 1) if b else None}
+            for a, b in intervals if (a, b) != day_interval
+        ],
     }  # fmt: skip
-    for key, rows in (("account_usage", account_usage), ("information_schema", information_schema)):
-        credits = sum(float(r[2]) for r in rows)
-        out[key] = {
-            "landed": bool(rows),
-            "rows": [[str(r[0]), str(r[1]), *(float(c) for c in r[2:])] for r in rows],
-            "credits": round(credits, 5) if rows else "not landed yet",
-        }
-    out["warehouse_events"] = [[e[0], e[1], str(e[2])] for e in events] or "not landed yet"
-    if events:
-        out["uptime_minutes"] = round(up / 60, 2)
-        out["credits_for_the_uptime_at_1_an_hour"] = round(up / 3600 * CREDITS_AN_HOUR, 5)
-        out["share_of_uptime_idle"] = round(1 - busy / up, 3) if up else None
-    source = "account_usage" if out["account_usage"]["landed"] else "information_schema"
-    credits = out[source]["credits"]
-    if isinstance(credits, float):
-        out["credits"], out["credits_from"] = credits, source
-        out["usd_at_the_cost_models_credit_price"] = round(credits * credit_price(), 3)
+    if closed:
+        total = sum((b - a).total_seconds() for a, b in intervals if b)
+        mine = (day_interval[1] - day_interval[0]).total_seconds()
+        billed = out["billed"]["credits_billed_in_the_window"]
+        if billed is not None and total:
+            out["billed"]["day_share_if_credits_follow_uptime"] = {
+                "assumption": "credits proportional to uptime seconds within the window",
+                "share": round(mine / total, 4),
+                "credits": round(billed * mine / total, 5),
+            }
+    if not out["billed"]["landed"]:
+        out["billed"]["note"] = "not landed yet: ACCOUNT_USAGE lags up to about 3 hours; run bill again"
     return out
 
 

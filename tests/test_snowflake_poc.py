@@ -237,15 +237,26 @@ def test_busy_time_is_the_union_of_the_intervals() -> None:
     assert workload.busy_seconds([]) == 0
 
 
-def test_uptime_runs_from_each_resume_to_the_suspend_after_it() -> None:
+def test_uptime_intervals_run_from_each_resume_to_the_suspend_after_it() -> None:
     events = [
-        ("SUSPEND_WAREHOUSE", at(30)),
-        ("RESUME_WAREHOUSE", at(0)),
-        ("RESUME_WAREHOUSE", at(5)),  # already running: not a new start
-        ("SUSPEND_WAREHOUSE", at(20)),
-        ("RESUME_WAREHOUSE", at(40)),  # never suspended in the window: not counted
+        ("SUSPEND_WAREHOUSE", "COMPLETED", at(30)),
+        ("RESUME_WAREHOUSE", "COMPLETED", at(0)),
+        ("RESUME_WAREHOUSE", "COMPLETED", at(5)),  # already running: not a new start
+        ("SUSPEND_WAREHOUSE", "STARTED", at(19)),  # only a COMPLETED suspend ends the interval
+        ("SUSPEND_WAREHOUSE", "COMPLETED", at(20)),
+        ("RESUME_WAREHOUSE", "COMPLETED", at(40)),  # never suspended in the window: open
     ]
-    assert workload.uptime_seconds(events) == 20 * 60
+    assert workload.uptime_intervals(events) == [(at(0), at(20)), (at(40), None)]
+    assert workload.uptime_intervals([]) == []
+
+
+def test_derived_uptime_is_the_statements_plus_the_auto_suspend_wait() -> None:
+    out = workload.derived_uptime(at(0), at(0.5), 60)  # 30 s of statements, then 60 s of waiting
+    assert out["uptime_seconds"] == 90
+    assert out["credits"] == pytest.approx(90 / 3600)
+    assert out["auto_suspend_wait_share_of_uptime"] == pytest.approx(0.667, abs=0.001)
+    # a resume is billed for at least 60 s
+    assert workload.derived_uptime(at(0), at(0), 10)["billed_seconds_with_the_minimum"] == 60
 
 
 def test_credits_are_priced_from_the_cost_model() -> None:

@@ -246,5 +246,49 @@
     ],
     "last_statement": "2026-11-30T19:00:41+00:00",
     "stopped": "2026-11-30T19:01:41+00:00"
+  },
+  "bill": {
+    "window": [
+      "2026-11-30 19:00:00 UTC",
+      "2026-11-30 20:00:00 UTC"
+    ],
+    "statements_in_history": "13 of 13",
+    "derived": {
+      "source": "INFORMATION_SCHEMA.QUERY_HISTORY, the day's statements by query id",
+      "first_statement_start": "2026-11-30 19:00:30.904000+00:00",
+      "last_statement_end": "2026-11-30 19:00:41.258000+00:00",
+      "resume_taken_as": "2026-11-30 19:00:30.904000+00:00",
+      "suspend_taken_as": "2026-11-30 19:01:41.258000+00:00",
+      "auto_suspend_seconds": 60,
+      "first_statement_to_last_seconds": 10.354,
+      "uptime_seconds": 70.354,
+      "billed_seconds_with_the_minimum": 70.354,
+      "credits": 0.019543,
+      "auto_suspend_wait_share_of_uptime": 0.853,
+      "credits_at": "1 credit an hour (X-Small)",
+      "work_seconds": 9.05,
+      "queued_provisioning_seconds": 0.1,
+      "build_executing_seconds": 3.6,
+      "usd_at_the_cost_models_credit_price": 0.07622
+    },
+    "billed": {
+      "landed": false,
+      "source": "SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY and WAREHOUSE_EVENTS_HISTORY",
+      "metering_rows": [
+        [
+          "2026-11-30 19:00:00+00:00",
+          "2026-11-30 20:00:00+00:00",
+          0.027111664,
+          0.026625,
+          0.000486664
+        ]
+      ],
+      "credits_billed_in_the_window": 0.02711,
+      "events": "not landed yet",
+      "uptime_intervals": [],
+      "day_interval": null,
+      "other_intervals_in_the_window": [],
+      "note": "not landed yet: ACCOUNT_USAGE lags up to about 3 hours; run bill again"
+    }
   }
 }
