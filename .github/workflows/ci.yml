@@ -35,8 +35,8 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff format --check .
       - run: uv run ruff check .
-      - name: Tests (cost arithmetic, generated sections, relative links)
-        run: uv run pytest -q
+      - name: Tests (cost arithmetic, generated sections, relative links, CDC slice)
+        run: uv run --group cdc pytest -q
       - name: Every decision's evidence and the decision tables match evidence.yml
         run: uv run python scripts/build.py --check
       - name: The cost tables match the model
