@@ -1,0 +1,413 @@
+{
+ "generated": "2026-11-30T14:52:10.837010+00:00",
+ "quick_rehearsal": false,
+ "versions": {
+  "postgres_server": "17.11 (Debian 17.11-1.pgdg12+2)",
+  "postgres_image": "postgres:17-bookworm",
+  "psycopg2": "2.9.13 (dt dec pq3 ext lo64)",
+  "duckdb": "2.0.1",
+  "python": "3.13.15",
+  "pgoutput_proto_version": 1
+ },
+ "setup": {
+  "seconds_to_streaming_including_initial_copy": 52.3,
+  "initial_copy": [
+   {
+    "table": "accounts",
+    "rows": 6000,
+    "columns": [
+     "account_id",
+     "account_name",
+     "domain",
+     "industry",
+     "country",
+     "plan_id",
+     "status",
+     "signup_at",
+     "updated_at"
+    ],
+    "seconds": 0.0
+   },
+   {
+    "table": "users",
+    "rows": 60000,
+    "columns": [
+     "user_id",
+     "account_id",
+     "email",
+     "full_name",
+     "role",
+     "created_at"
+    ],
+    "seconds": 0.1
+   },
+   {
+    "table": "plans",
+    "rows": 4,
+    "columns": [
+     "plan_id",
+     "plan_name",
+     "monthly_price_usd"
+    ],
+    "seconds": 0.0
+   },
+   {
+    "table": "events",
+    "rows": 31500000,
+    "columns": [
+     "event_id",
+     "account_id",
+     "user_id",
+     "event_type",
+     "platform",
+     "event_at",
+     "received_at"
+    ],
+    "seconds": 50.0
+   }
+  ],
+  "snapshot_rows": 31566004
+ },
+ "criteria": [
+  {
+   "id": "C1",
+   "what": "Lag, commit on the primary to the change in `raw`, at the brief's event rate",
+   "threshold": "p95 within the contract's 15 minutes; reported with p50, p95 and max",
+   "measured": {
+    "changes_measured": 8885,
+    "window_seconds": 630,
+    "rate_events_per_second": 12,
+    "p50_s": 0.583,
+    "p95_s": 1.077,
+    "p99_s": 1.087,
+    "max_s": 1.113,
+    "min_s": 0.002,
+    "limit_s": 900,
+    "clock_offset_host_to_primary_s": {
+     "min": -0.0017,
+     "max": -0.0004
+    },
+    "flush_interval_s": 1.0
+   },
+   "pass": true,
+   "method": "Steady writes at 12 events a second for 10.5 minutes (event inserts, last_seen_at updates, user updates) with capture streaming; lag = captured_at - commit_ts per change, joined to the workload log by transaction id so only that window counts. commit_ts is the primary's commit time from pgoutput's Begin; captured_at is the host clock moved onto the primary's clock by the measured offset."
+  },
+  {
+   "id": "C2",
+   "what": "Crash of the capture process mid-batch, restart from the slot's confirmed position",
+   "threshold": "0 changes lost; duplicates removed by log position; 0 left in `staging`",
+   "measured": {
+    "killed_at": "2026-11-30T14:36:39.572381+00:00",
+    "restarted_at": "2026-11-30T14:36:45.090324+00:00",
+    "steady_seconds": 120,
+    "drained_after_s": 1.0,
+    "writes_logged": 10579,
+    "writes_missing_from_raw": 0,
+    "raw_rows_not_from_a_logged_write": 0,
+    "staging_duplicates": {
+     "events": 0,
+     "users_versions": 0,
+     "users_current_rows_beyond_one": 0,
+     "accounts_versions": 0,
+     "accounts_current_rows_beyond_one": 0,
+     "plans": 0,
+     "total": 0
+    },
+    "compare": {
+     "tables": {
+      "accounts": {
+       "source": 6000,
+       "staging": 6000,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "users": {
+       "source": 60000,
+       "staging": 60000,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "plans": {
+       "source": 4,
+       "staging": 4,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "events": {
+       "source": 31509002,
+       "staging": 31509002,
+       "expected_staging": 31509002,
+       "equal": true
+      }
+     },
+     "events_days_compared": 91,
+     "events_days_mismatched": [],
+     "events_days_mismatched_count": 0,
+     "state_equal": true
+    },
+    "duplicates_raw_held_after_crash": 29,
+    "duplicates_in_staging": 0,
+    "raw_rows_after_dedup": 10579,
+    "then_after_c4c5_and_c12": {
+     "c4c5": {
+      "writes_missing_from_raw": 0,
+      "duplicates_in_staging": 0,
+      "state_equal": true
+     },
+     "c12": {
+      "writes_missing_from_raw": 0,
+      "duplicates_in_staging": 0,
+      "state_equal": true,
+      "duplicates_raw_held_total": 29
+     }
+    }
+   },
+   "pass": true,
+   "method": "SIGKILL of capture 45 s into a steady run, 5 s down, restart from the slot's confirmed position; every logged write is looked up in raw by (transaction id, table, operation, key); staging is compared with the source by row count, content digest of the non-timestamp columns and per-day counts for events (the purged day expected at its pre-purge count). Repeated after the scripted operations and after the 10-minute outage of C12."
+  },
+  {
+   "id": "C3",
+   "what": "Column list: `users.last_seen_at`",
+   "threshold": "absent from every change record",
+   "measured": {
+    "change_records_checked": 31937655,
+    "records_containing_last_seen_at": 0,
+    "published_columns_of_users": [
+     "user_id",
+     "account_id",
+     "email",
+     "full_name",
+     "role",
+     "created_at"
+    ],
+    "finding_transactions_that_changed_only_last_seen_at": 3060,
+    "finding_update_messages_that_arrived_for_them": 3060,
+    "finding_of_those_carrying_email_and_full_name": 3060
+   },
+   "pass": true,
+   "method": "Every record in raw, snapshot and streamed, searched for the column name; the column list the snapshot read comes from pg_publication_tables."
+  },
+  {
+   "id": "C4",
+   "what": "The product's 90-day purge of `events`",
+   "threshold": "arrives as deletes in `raw`; per-day event counts in `staging`, for days already purged, never fall (the check in 0002)",
+   "measured": {
+    "purge": {
+     "day": "2026-07-02",
+     "rows_that_day_before": 350000,
+     "rows_deleted": 350000,
+     "xid": 11457,
+     "commit_ts": "2026-11-30T14:38:13.067486+00:00"
+    },
+    "delete_records_in_raw_for_the_purge": 350000,
+    "event_delete_records_in_raw_total": 350000,
+    "staging_count_for_purged_day": 350000,
+    "source_count_for_purged_day_before_purge": 350000,
+    "source_count_for_purged_day_now": 0,
+    "event_deletes_ignored_by_staging": 350000
+   },
+   "pass": true,
+   "method": "The purge is one transaction deleting the oldest day of events; raw's delete records for that transaction are counted, and staging's count for that day is compared with the source's count before the purge."
+  },
+  {
+   "id": "C5",
+   "what": "A user deleted, an account deleted, an account changing plan",
+   "threshold": "the Type 2 row is closed in every case, with the change's commit time; personal columns are left to the erasure job, not blanked by the CDC delete",
+   "measured": {
+    "cases": 41,
+    "by_kind": {
+     "plan_changed": 10,
+     "account_deleted": 1,
+     "user_deleted": 20,
+     "user_deleted_with_account": 10
+    },
+    "closed_at_commit_ts": 41,
+    "no_current_row_left": 31,
+    "personal_columns_kept": 31,
+    "failures": [],
+    "account_delete_direct_attempt": {
+     "sqlstate": "23503",
+     "message": "ERROR:  update or delete on table \"accounts\" violates foreign key constraint \"users_account_id_fkey\" on table \"users\"",
+     "detail": "Key (account_id)=(2653) is still referenced from table \"users\"."
+    },
+    "account_deleted": {
+     "account_id": 2653,
+     "xid": 11446,
+     "commit_ts": "2026-11-30T14:38:12.788486+00:00",
+     "account_name": "Account 2653",
+     "domain": "account2653.example",
+     "invoices_deleted_first": 24,
+     "events_left_referencing_it": 5113
+    },
+    "users_deleted_with_account": 10
+   },
+   "pass": true,
+   "method": "20 users deleted one by one, one account deleted (with its 10 users, in one transaction), 10 accounts moved to another plan; each Type 2 row's valid_to (or the new row's valid_from) is compared with pg_xact_commit_timestamp of the transaction, and personal columns with what the delete returned."
+  },
+  {
+   "id": "C12",
+   "what": "The capture process stopped while the product keeps writing",
+   "threshold": "WAL retained by the slot, per minute, measured; the time to reach the 20%-of-free-storage alert at the brief's disk is derived from it",
+   "measured": {
+    "samples": [
+     {
+      "t": 0.0,
+      "retained_bytes": 964088,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 30.1,
+      "retained_bytes": 3753424,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 60.1,
+      "retained_bytes": 6436376,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 90.1,
+      "retained_bytes": 8943776,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 120.1,
+      "retained_bytes": 11421800,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 150.1,
+      "retained_bytes": 13705048,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 180.2,
+      "retained_bytes": 15952720,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 210.2,
+      "retained_bytes": 18195512,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 240.2,
+      "retained_bytes": 20310704,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 270.2,
+      "retained_bytes": 22324032,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 300.2,
+      "retained_bytes": 24250096,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 330.3,
+      "retained_bytes": 25883064,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 360.3,
+      "retained_bytes": 27551096,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 390.3,
+      "retained_bytes": 29297152,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 420.3,
+      "retained_bytes": 30698744,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 450.3,
+      "retained_bytes": 32220632,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 480.4,
+      "retained_bytes": 33615192,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 510.4,
+      "retained_bytes": 35056088,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 540.4,
+      "retained_bytes": 36224536,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 570.4,
+      "retained_bytes": 37370968,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 600.4,
+      "retained_bytes": 38643760,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 630.5,
+      "retained_bytes": 39754688,
+      "wal_status": "reserved",
+      "slot_active": false
+     },
+     {
+      "t": 630.5,
+      "retained_bytes": 39754688,
+      "wal_status": "reserved",
+      "slot_active": false
+     }
+    ],
+    "window_minutes": 10.5,
+    "slot_wal_status": [
+     "reserved"
+    ],
+    "retained_bytes_per_minute": 3650927,
+    "retained_bytes_per_minute_second_half_of_window": 2758987,
+    "events_written_in_window": 7561,
+    "retained_bytes_per_event_written": 5130,
+    "brief_disk_size": null,
+    "minutes_to_20_percent_of_free_storage": null,
+    "minutes_to_alert_per_100_GiB_free_storage": 5882,
+    "hours_to_alert_per_100_GiB_free_storage": 98.0,
+    "note": "The brief gives no disk size for the product's database (docs/01-brief.md has none; docs/02-current-state.md: 5 GB is the data with indexes, not the volume; docs/09-operations.md sets the alert at 20% of free storage and no size), so none is assumed: the time to the alert is given per 100 GiB of free storage, as retained WAL reaching 20% of the free storage at the start of the outage, and scales linearly with the size. The window starts at a checkpoint, so full-page images are included.",
+    "catch_up_after_restart_s": 12.1,
+    "state_equal_after_catch_up": true,
+    "writes_missing_after_catch_up": 0
+   },
+   "pass": null,
+   "method": "Capture stopped cleanly, a checkpoint, steady writes for 10.5 minutes; pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn) from pg_replication_slots every 30 s; bytes per minute is the least-squares slope."
+  }
+ ]
+}
