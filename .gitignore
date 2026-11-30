@@ -14,3 +14,6 @@ cdc/out/
 # Credentials stay out of the repository
 .env
 .env.*
+
+# The Snowflake PoC's local state: the day's query ids, which identify the deployment and stay out of the results
+poc/snowflake/.state/

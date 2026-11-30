@@ -46,6 +46,9 @@ sys.path.insert(0, str(HERE))
 from conn import ROOT, Snowflake, history, version, write_result  # noqa: E402
 
 RESULT = ROOT / "results" / "poc-snowflake-workload.json"
+# The day's query ids, for `bill` to look the statements up. Local and git-ignored: a query id
+# carries the deployment's identifiers, so the published results hold counts, never ids.
+STATE = HERE / ".state" / "day-ids.json"
 SCHEMA = "BI"
 QUERIES = ROOT / "baseline" / "analytics.sql"
 MART_CONTRACT = ROOT / "models" / "contracts" / "usage-mart.odcs.yaml"
@@ -322,6 +325,33 @@ def wait_until_suspended(sf: Snowflake, limit_minutes: int = 40) -> str:
     return datetime.now(UTC).isoformat(timespec="seconds") if state == "SUSPENDED" else "did not suspend"
 
 
+def save_day_ids(build: dict[str, list[str]], analysts: list[str]) -> None:
+    """Keep the day's query ids (per build step, and the analysts' statements) in the local state file."""
+    STATE.parent.mkdir(exist_ok=True)
+    STATE.write_text(json.dumps({"build": build, "analysts": analysts}, indent=2) + "\n")
+
+
+def load_day_ids(day: dict) -> tuple[dict[str, list[str]], list[str]]:
+    """The ids saved by step_day. `day` is the published section, which holds the counts: the state
+    file must be the same run's, or the history lookup would go to the wrong statements."""
+    where = STATE.relative_to(ROOT)
+    if not STATE.exists():
+        raise SystemExit(
+            f"cannot run bill: {where} is missing. It holds the day's query ids, which the results "
+            "do not (they identify the deployment), and is written by the day step on the machine "
+            "that ran it. Run the day step again, or restore the file."
+        )
+    state = json.loads(STATE.read_text())
+    build, analysts = state["build"], state["analysts"]
+    found = sum(len(ids) for ids in build.values()) + len(analysts)
+    if found != day["statements"]:
+        raise SystemExit(
+            f"cannot run bill: {where} holds {found} statements but the results' day section "
+            f"has {day['statements']}; it is from another run."
+        )
+    return build, analysts
+
+
 def step_day(sf: Snowflake) -> dict:
     """One day's work on the warehouse, alone in a billing hour."""
     print("  waiting for the warehouse to suspend", flush=True)
@@ -331,11 +361,12 @@ def step_day(sf: Snowflake) -> dict:
     print(f"  starting at {start:%H:%M:%S} UTC, alone in that billing hour", flush=True)
     time.sleep(max(0, (start - datetime.now(UTC)).total_seconds()))
     out: dict = {"warehouse": warehouse(sf), "started": datetime.now(UTC).isoformat(timespec="seconds")}
-    build = []
+    build, build_ids = [], {}
     for name, statements in daily_build():
         started = time.perf_counter()
         done = sf.transaction(statements) if len(statements) > 1 else [sf.statement(statements[0])]
-        entry = {"step": name, "statement_ids": [d[0] for d in done],
+        build_ids[name] = [d[0] for d in done]
+        entry = {"step": name, "statements": len(done),
                  "client_seconds": round(time.perf_counter() - started, 2)}  # fmt: skip
         if name == "contract_quality_check":
             entry["duplicates"] = int(done[0][1][0][0])
@@ -344,7 +375,10 @@ def step_day(sf: Snowflake) -> dict:
         build.append(entry)
         print(f"  {name}: {entry['client_seconds']} s", flush=True)
     out["build"] = build
-    out["analysts"] = analysts(2, 1, "day")
+    log = analysts(2, 1, "day")
+    out["analysts"] = [{k: v for k, v in e.items() if k != "query_id"} for e in log]
+    out["statements"] = sum(len(ids) for ids in build_ids.values()) + len(log)
+    save_day_ids(build_ids, [e["query_id"] for e in log])
     out["last_statement"] = datetime.now(UTC).isoformat(timespec="seconds")
     print("  done; leaving the warehouse to suspend itself", flush=True)
     out["stopped"] = wait_until_suspended(sf)
@@ -415,7 +449,8 @@ def step_bill(sf: Snowflake, day: dict) -> dict:
     last = datetime.fromisoformat(day["last_statement"])
     until = last.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
     wh, lo, hi = sf.warehouse, f"{hour:%Y-%m-%d %H:%M:%S}", f"{until:%Y-%m-%d %H:%M:%S}"
-    ids = [i for b in day["build"] for i in b["statement_ids"]] + [a["query_id"] for a in day["analysts"]]
+    build_ids, analyst_ids = load_day_ids(day)
+    ids = [i for step in build_ids.values() for i in step] + analyst_ids
     seen = history(
         sf, ids, hours=int((datetime.now(UTC) - hour).total_seconds() // 3600) + 2, wait_seconds=60
     )
@@ -440,8 +475,8 @@ def step_bill(sf: Snowflake, day: dict) -> dict:
             "build_executing_seconds": round(
                 sum(
                     int(seen[i]["EXECUTION_TIME"] or 0)
-                    for b in day["build"]
-                    for i in b["statement_ids"]
+                    for step in build_ids.values()
+                    for i in step
                     if i in seen
                 )
                 / 1000,
@@ -455,8 +490,8 @@ def step_bill(sf: Snowflake, day: dict) -> dict:
     metering = sf.sql(f"SELECT {columns} FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_METERING_HISTORY "
                       f"WHERE WAREHOUSE_NAME = '{wh}' AND START_TIME >= '{lo}' AND START_TIME < '{hi}' "
                       "ORDER BY 1")  # fmt: skip
-    events = sf.sql(
-        "SELECT TIMESTAMP, EVENT_NAME, EVENT_REASON, EVENT_STATE, QUERY_ID, SIZE "
+    events = sf.sql(  # no QUERY_ID column: a query id is not published
+        "SELECT TIMESTAMP, EVENT_NAME, EVENT_REASON, EVENT_STATE, SIZE "
         "FROM SNOWFLAKE.ACCOUNT_USAGE.WAREHOUSE_EVENTS_HISTORY "
         f"WHERE WAREHOUSE_NAME = '{wh}' AND TIMESTAMP >= '{lo}' AND TIMESTAMP < '{hi}' ORDER BY TIMESTAMP"
     )
@@ -473,7 +508,7 @@ def step_bill(sf: Snowflake, day: dict) -> dict:
         "metering_rows": [[str(r[0]), str(r[1]), *(float(c) for c in r[2:])] for r in metering]
         or "not landed yet",
         "credits_billed_in_the_window": round(sum(float(r[2]) for r in metering), 5) if metering else None,
-        "events": [[str(e[0]), *e[1:5], e[5]] for e in events] or "not landed yet",
+        "events": [[str(e[0]), *e[1:]] for e in events] or "not landed yet",
         "uptime_intervals": [
             {"resume": str(a), "suspend": str(b) if b else None,
              "seconds": round((b - a).total_seconds(), 1) if b else None}

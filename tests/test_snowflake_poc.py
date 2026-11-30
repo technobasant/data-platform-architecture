@@ -310,3 +310,27 @@ def test_the_configuration_pins_the_provider_and_holds_no_connection() -> None:
     provider = main.split('provider "snowflake" {')[1].split("\n}")[0]
     for secret in ("private_key", "password", "organization_name", "account_name", "user"):
         assert secret not in provider
+
+
+QUERY_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
+def test_no_results_file_holds_a_snowflake_query_id() -> None:
+    """A query id carries the deployment's identifiers: the day's ids stay in the local state file."""
+    files = sorted((ROOT / "results").glob("poc-snowflake*.json"))
+    assert files
+    for path in files:
+        assert not QUERY_ID.findall(path.read_text()), f"{path.name} holds a query id"
+
+
+def test_bill_reads_the_days_ids_from_the_local_state_file(monkeypatch, tmp_path) -> None:
+    state = tmp_path / "state" / "day-ids.json"
+    monkeypatch.setattr(workload, "STATE", state)
+    monkeypatch.setattr(workload, "ROOT", tmp_path)
+    day = {"statements": 3}
+    with pytest.raises(SystemExit, match="day-ids.json is missing"):
+        workload.load_day_ids(day)
+    workload.save_day_ids({"load": ["a", "b"]}, ["c"])
+    assert workload.load_day_ids(day) == ({"load": ["a", "b"]}, ["c"])
+    with pytest.raises(SystemExit, match="from another run"):
+        workload.load_day_ids({"statements": 4})

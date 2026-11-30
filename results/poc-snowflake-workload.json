@@ -175,29 +175,21 @@
     "build": [
       {
         "step": "load_the_day",
-        "statement_ids": [
-          "01c8c354-0003-2ad4-0000-000f864ef60d",
-          "01c8c354-0003-2b06-0000-000f864e470d"
-        ],
+        "statements": 2,
         "client_seconds": 1.59,
         "rows_deleted": 0,
         "rows_inserted": 350000
       },
       {
         "step": "replace_the_mart_window",
-        "statement_ids": [
-          "01c8c354-0003-2ad4-0000-000f864ef611",
-          "01c8c354-0003-2b06-0000-000f864e4715"
-        ],
+        "statements": 2,
         "client_seconds": 3.46,
         "rows_deleted": 83951,
         "rows_inserted": 125934
       },
       {
         "step": "contract_quality_check",
-        "statement_ids": [
-          "01c8c354-0003-2ace-0000-000f864e66f1"
-        ],
+        "statements": 1,
         "client_seconds": 0.46,
         "duplicates": 0
       }
@@ -205,45 +197,38 @@
     "analysts": [
       {
         "query": "revenue_by_plan_month",
-        "query_id": "01c8c354-0003-2ace-0000-000f864e66f5",
         "client_seconds": 0.42
       },
       {
         "query": "active_users_by_plan_day",
-        "query_id": "01c8c354-0003-2b06-0000-000f864e471d",
         "client_seconds": 2.17
       },
       {
         "query": "weekly_event_mix",
-        "query_id": "01c8c354-0003-2ace-0000-000f864e66f9",
         "client_seconds": 1.87
       },
       {
         "query": "top_accounts_30d",
-        "query_id": "01c8c354-0003-2ad4-0000-000f864ef62d",
         "client_seconds": 0.21
       },
       {
         "query": "active_users_by_plan_day",
-        "query_id": "01c8c354-0003-2ad4-0000-000f864ef61d",
         "client_seconds": 2.19
       },
       {
         "query": "weekly_event_mix",
-        "query_id": "01c8c354-0003-2ad4-0000-000f864ef621",
         "client_seconds": 1.82
       },
       {
         "query": "top_accounts_30d",
-        "query_id": "01c8c354-0003-2ad4-0000-000f864ef625",
         "client_seconds": 0.28
       },
       {
         "query": "revenue_by_plan_month",
-        "query_id": "01c8c354-0003-2ad4-0000-000f864ef629",
         "client_seconds": 0.18
       }
     ],
+    "statements": 13,
     "last_statement": "2026-11-30T19:00:41+00:00",
     "stopped": "2026-11-30T19:01:41+00:00"
   },
@@ -278,12 +263,12 @@
         [
           "2026-11-30 19:00:00+00:00",
           "2026-11-30 20:00:00+00:00",
-          0.027111664,
-          0.026625,
-          0.000486664
+          0.127245549,
+          0.123,
+          0.004245549
         ]
       ],
-      "credits_billed_in_the_window": 0.02711,
+      "credits_billed_in_the_window": 0.12725,
       "events": "not landed yet",
       "uptime_intervals": [],
       "day_interval": null,

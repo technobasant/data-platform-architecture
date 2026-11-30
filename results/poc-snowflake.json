@@ -188,7 +188,6 @@
         "current_rows": 0,
         "time_travel_rows": 100
       },
-      "delete_statement": "01c8c321-0003-2b9e-0000-000f864ee20d",
       "storage_after_delete": [
         {
           "seconds_after": 0,
@@ -297,7 +296,6 @@
         "current_rows": 0,
         "time_travel_rows": 100
       },
-      "delete_statement": "01c8c329-0003-2ace-0000-000f864e6309",
       "storage_after_delete": [
         {
           "seconds_after": 0,
@@ -397,6 +395,32 @@
       ],
       "failsafe_days_documented": 0,
       "failsafe_expiry_measured": false
+    }
+  },
+  "erasure_storage": {
+    "permanent": {
+      "information_schema": {
+        "at": "2026-11-30T19:27:18+00:00",
+        "listed": false
+      },
+      "account_usage": {
+        "active_bytes": 0,
+        "time_travel_bytes": 0,
+        "failsafe_bytes": 0,
+        "retained_for_clone_bytes": 0
+      }
+    },
+    "transient": {
+      "information_schema": {
+        "at": "2026-11-30T19:27:20+00:00",
+        "listed": false
+      },
+      "account_usage": {
+        "active_bytes": 10240,
+        "time_travel_bytes": 10240,
+        "failsafe_bytes": 0,
+        "retained_for_clone_bytes": 0
+      }
     }
   }
 }

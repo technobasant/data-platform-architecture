@@ -415,7 +415,6 @@ def erasure(sf: Snowflake, kind: str) -> dict:
         "current_rows": user_rows(sf, table),
         "time_travel_rows": user_rows(sf, table, before=delete_id),
     }
-    out["delete_statement"] = delete_id
     out["storage_after_delete"] = storage_until(
         sf, table, lambda s: s.get("time_travel_bytes", 0) > 0, seconds=180
     )
