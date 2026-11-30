@@ -1,0 +1,738 @@
+{
+ "generated": "2026-11-30T15:56:58.191025+00:00",
+ "quick_rehearsal": false,
+ "versions": {
+  "postgres_server": "17.11 (Debian 17.11-1.pgdg12+2)",
+  "replica": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2)",
+  "datacontract_cli": "1.2.6 (pinned in cdc/contract_check.py)",
+  "psycopg2": "2.9.13 (dt dec pq3 ext lo64)",
+  "duckdb": "2.0.1",
+  "python": "3.13.15",
+  "pgoutput_proto_version": 1
+ },
+ "setup": {
+  "fresh_for_c6_c7": {
+   "load_seconds": 77.0,
+   "capture_seconds_to_streaming": 52.3,
+   "ended": "2026-11-30T15:18:16.146737+00:00"
+  },
+  "reloaded_for_c8_c11": {
+   "load_seconds": 77.6,
+   "capture_seconds_to_streaming": 55.2,
+   "replica": {
+    "seconds": 15.5,
+    "database_size": "5003 MB",
+    "hot_standby_feedback": "on",
+    "walsender_state": [
+     [
+      "streaming",
+      "async"
+     ],
+     [
+      "streaming",
+      "async"
+     ]
+    ],
+    "server": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2)"
+   },
+   "stripe_export": {
+    "rows": 70517,
+    "bytes": 323823,
+    "seconds": 0.1
+   },
+   "ended": "2026-11-30T15:51:24.213487+00:00"
+  }
+ },
+ "criteria": [
+  {
+   "id": "C6",
+   "what": "An additive schema change (a nullable column added)",
+   "threshold": "reaches `raw`; the contract check reports it as non-breaking; `staging` keeps running",
+   "measured": {
+    "accounts": {
+     "column_added": "tier text, nullable",
+     "ddl_commit_ts": "2026-11-30 15:19:38.689730+00:00",
+     "rows_updated_after": 50,
+     "rows_in_raw_carrying_the_column": 50,
+     "decisions": [
+      {
+       "verdict": "accept",
+       "breaking": false,
+       "seen_at": "2026-11-30 15:19:40.731065+00:00",
+       "decided_at": "2026-11-30 15:19:41.368239+00:00",
+       "first_dml_commit_ts": "2026-11-30 15:19:40.729550+00:00",
+       "first_dml_commit_lsn": 7481928456,
+       "check_seconds": 0.6,
+       "detail": {
+        "exit_code": 0,
+        "breaking_changes": [],
+        "info_changes": 14,
+        "stderr": ""
+       }
+      }
+     ],
+     "ddl_to_first_dml_s": 2.04
+    },
+    "users_finding": {
+     "column_added": "nickname text, nullable",
+     "ddl_commit_ts": "2026-11-30 15:19:40.738853+00:00",
+     "users_updated_after": 20,
+     "change_records_in_raw_for_that_transaction": 20,
+     "raw_rows_with_the_column": 0,
+     "decisions": [
+      {
+       "verdict": "accept",
+       "breaking": false,
+       "seen_at": "2026-11-30 15:19:24.396899+00:00",
+       "decided_at": "2026-11-30 15:19:24.883442+00:00",
+       "first_dml_commit_ts": "2026-11-30 15:19:24.155743+00:00",
+       "first_dml_commit_lsn": 7479976248,
+       "check_seconds": 0.47,
+       "detail": {
+        "exit_code": 0,
+        "breaking_changes": [],
+        "info_changes": 7,
+        "stderr": ""
+       }
+      }
+     ],
+     "why": "users is published with an explicit column list; a new column is not in it until the list is changed"
+    },
+    "staging": {
+     "quarantine": {},
+     "build_seconds": 6.3,
+     "state_equal_to_source": true,
+     "tables": {
+      "accounts": {
+       "source": 6000,
+       "staging": 6000,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "users": {
+       "source": 60000,
+       "staging": 60000,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "plans": {
+       "source": 4,
+       "staging": 4,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "events": {
+       "source": 31501441,
+       "staging": 31501441,
+       "expected_staging": 31501441,
+       "equal": true
+      }
+     }
+    }
+   },
+   "pass": true,
+   "method": "Under 12 events a second, `alter table accounts add column tier text` (nullable), then 50 account updates that set it. capture's Relation hook builds an observed contract from the new column list and runs `datacontract breaking` (datacontract-cli 1.2.6) against models/contracts/product-database.odcs.yaml. The observed contract holds the columns the publication carried when capture started (users.last_seen_at is deliberately left out of the publication, so an unfiltered comparison would report it as removed). Staging is built from raw afterwards and compared with the source. The same was done to `users` with `nickname`, to report whether it reaches raw (finding, no threshold)."
+  },
+  {
+   "id": "C7",
+   "what": "A breaking schema change (`users.email` renamed, as in the contract fixture)",
+   "threshold": "the contract check reports it as breaking before `staging` reads it; `users` stops in quarantine, the other tables keep running; 0 rows loaded under the wrong mapping",
+   "measured": {
+    "timeline": {
+     "ddl_commit_ts": "2026-11-30 15:21:59.935117+00:00",
+     "first_dml_commit_ts": "2026-11-30 15:22:00.427603+00:00",
+     "seen_by_capture_at": "2026-11-30 15:22:00.429692+00:00",
+     "decision_at": "2026-11-30 15:22:01.055525+00:00",
+     "staging_build_started_at": "2026-11-30T15:23:47.057103+00:00",
+     "ddl_to_first_dml_s": 0.492,
+     "first_dml_to_decision_s": 0.628,
+     "decision_before_staging_read_users": true
+    },
+    "decision": {
+     "verdict": "quarantine",
+     "breaking": true,
+     "check_seconds": 0.6,
+     "breaking_changes": [
+      "Removed schema.users.properties.email: Removed property email"
+     ],
+     "exit_code": 1
+    },
+    "quarantine": {
+     "users": {
+      "from_lsn": 7492262016,
+      "decided_at": "2026-11-30 15:22:01.055525+00:00",
+      "rows_held_back": 231
+     }
+    },
+    "users": {
+     "raw_change_records_after_the_rename": 231,
+     "of_them_carrying_email_address": 231,
+     "stg_users_versions_starting_at_or_after_first_dml": 0,
+     "stg_users_rows_with_null_email": 0,
+     "equal_to_source": false,
+     "held_back_user_update_xid": 2799
+    },
+    "other_tables": {
+     "equal_to_source_incl_content": true,
+     "tables": {
+      "accounts": {
+       "source": 6000,
+       "staging": 6000,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "plans": {
+       "source": 4,
+       "staging": 4,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "events": {
+       "source": 31502882,
+       "staging": 31502882,
+       "expected_staging": 31502882,
+       "equal": true
+      }
+     },
+     "raw_change_records_after_the_rename": {
+      "accounts": 10,
+      "events": 1255,
+      "plans": 1
+     },
+     "plan_changes_after_the_rename": 10
+    },
+    "drained_after_s": 1.5,
+    "build_seconds": 5.8,
+    "schema_restored": "users.email_address renamed back to email"
+   },
+   "pass": true,
+   "method": "Under the same workload, `alter table users rename column email to email_address`, as in tests/fixtures/product-database-renamed-column.odcs.yaml. The decision comes from the check on the Relation message that carried the first users change after the rename; staging reads the decision table and stops applying users from that change's commit position. Account plan changes and user updates were written after the rename. The schema was renamed back to compare staging with the source."
+  },
+  {
+   "id": "C8",
+   "what": "Reconciliation, both sides",
+   "threshold": "rows per table equal once lag has drained; events per day equal for the last 90 days; invoice totals per month equal to the cent; time the whole suite takes",
+   "measured": {
+    "suite": {
+     "as_of": null,
+     "rows": {
+      "tables": {
+       "users": {
+        "source": 59970,
+        "staging": 59970,
+        "equal": true,
+        "content_equal": true
+       },
+       "accounts": {
+        "source": 5999,
+        "staging": 5999,
+        "equal": true,
+        "content_equal": true
+       },
+       "plans": {
+        "source": 4,
+        "staging": 4,
+        "equal": true,
+        "content_equal": true
+       },
+       "events": {
+        "source": 31151081,
+        "staging": 31501081,
+        "purged_rows_in_staging": 350000,
+        "equal": true
+       }
+      },
+      "equal": true,
+      "seconds": 0.59
+     },
+     "events_per_day": {
+      "window": [
+       "2026-09-02",
+       "2026-11-30"
+      ],
+      "days_compared": 29,
+      "days_equal": 29,
+      "mismatched": [],
+      "mismatched_count": 0,
+      "purged_days": [
+       {
+        "day": "2026-07-02",
+        "staging_rows": 350000
+       }
+      ],
+      "equal": true,
+      "seconds": 9.28
+     },
+     "invoices": {
+      "export": {
+       "rows": 70493,
+       "bytes": 323848,
+       "seconds": 0.1
+      },
+      "months_compared": 24,
+      "mismatched": [],
+      "mismatched_count": 0,
+      "grand_total_source": "11703257.00",
+      "grand_total_staging": "11703257.00",
+      "equal": true,
+      "seconds": 0.24
+     },
+     "seconds": 10.13,
+     "all_green": true
+    },
+    "workload": {
+     "scripted": {
+      "users_deleted": 20,
+      "account_delete_direct": "23503",
+      "account_deleted": {
+       "account_id": 2653,
+       "invoices_deleted_first": 24,
+       "users_deleted_with_it": 10,
+       "events_left_referencing_it": 5111
+      },
+      "plan_changes": 10,
+      "purge": {
+       "day": "2026-07-02",
+       "rows_that_day_before": 350000,
+       "rows_deleted": 350000,
+       "xid": 877,
+       "commit_ts": "2026-11-30T15:36:15.410925+00:00"
+      }
+     },
+     "purge": {
+      "day": "2026-07-02",
+      "rows_that_day_before": 350000,
+      "rows_deleted": 350000,
+      "xid": 877,
+      "commit_ts": "2026-11-30T15:36:15.410925+00:00"
+     }
+    },
+    "negative_controls": {
+     "one_cent_added_to_one_invoice": {
+      "rows_equal": true,
+      "events_per_day_equal": true,
+      "invoices_equal": false,
+      "events_per_day_mismatched": [],
+      "invoice_months_mismatched": [
+       {
+        "month": "2026-03",
+        "source": [
+         3147,
+         "520753.00"
+        ],
+        "staging": [
+         3147,
+         "520753.01"
+        ]
+       }
+      ]
+     },
+     "one_event_removed_and_one_user_email_changed": {
+      "rows_equal": false,
+      "events_per_day_equal": false,
+      "invoices_equal": true,
+      "events_per_day_mismatched": [
+       {
+        "day": "2026-11-30",
+        "source": 1081,
+        "staging": 1080
+       }
+      ],
+      "invoice_months_mismatched": []
+     },
+     "after_rollback_green": true
+    },
+    "drained_after_s": 2.5,
+    "staging_build_seconds": 5.8,
+    "staging": {
+     "quarantine": {}
+    }
+   },
+   "pass": true,
+   "method": "cdc/reconcile.py against the source after 90 s of steady writes plus the scripted deletes, plan changes and purge. Rows per table (current version for Type 2 tables, content digests too), events per day for the last 90 days with purged days listed apart, invoice totals per month in exact decimals from a Parquet stand-in for Stripe's monthly export loaded into DuckDB. The Parquet file is rewritten from the source just before each suite run, so it is a copy of the source: it tests the load path, month bucketing and exact decimals, not independence from the source (the scripted account delete removes that account's invoices from the source, so a fixed export would differ). Two negative controls (one cent on one invoice; one event removed and one user changed) must be reported, and the suite must be green again after them."
+  },
+  {
+   "id": "C9",
+   "what": "Cutover of one reader: drain, final reconciliation, switch",
+   "threshold": "15 minutes or less from the decision to switch to the reader answering from the new side, with every check green",
+   "measured": {
+    "decision_at": "2026-11-30 15:38:51.277127+00:00",
+    "as_of": "2026-11-30 15:38:10.772992+00:00",
+    "steps_seconds": {
+     "drain": 1.8,
+     "stop_capture": 0.5,
+     "build_staging": 7.2,
+     "reconcile_suite": 10.1,
+     "compare_three_reports": 7.4,
+     "flip_and_first_report": 0.1
+    },
+    "total_seconds": 27.1,
+    "limit_seconds": 900,
+    "drain_target_lsn": "1/C31410F8",
+    "suite": {
+     "as_of": "2026-11-30T15:38:10.772992+00:00",
+     "rows": {
+      "tables": {
+       "users": {
+        "source": 59970,
+        "staging": 59970,
+        "equal": true
+       },
+       "accounts": {
+        "source": 5999,
+        "staging": 5999,
+        "equal": true
+       },
+       "plans": {
+        "source": 4,
+        "staging": 4,
+        "equal": true
+       },
+       "events": {
+        "source": 31151081,
+        "staging": 31501081,
+        "purged_rows_in_staging": 350000,
+        "equal": true
+       }
+      },
+      "equal": true,
+      "seconds": 0.74
+     },
+     "events_per_day": {
+      "window": [
+       "2026-09-02",
+       "2026-11-30"
+      ],
+      "days_compared": 29,
+      "days_equal": 29,
+      "mismatched": [],
+      "mismatched_count": 0,
+      "purged_days": [
+       {
+        "day": "2026-07-02",
+        "staging_rows": 350000
+       }
+      ],
+      "equal": true,
+      "seconds": 9.19
+     },
+     "invoices": {
+      "export": {
+       "rows": 70493,
+       "bytes": 323848,
+       "seconds": 0.1
+      },
+      "months_compared": 24,
+      "mismatched": [],
+      "mismatched_count": 0,
+      "grand_total_source": "11703257.00",
+      "grand_total_staging": "11703257.00",
+      "equal": true,
+      "seconds": 0.13
+     },
+     "seconds": 10.07,
+     "all_green": true
+    },
+    "reports_equal_replica_vs_platform": true,
+    "digests": {
+     "replica_before": {
+      "events_per_day_per_plan": "1d1abbcf3928668c1a7b212d7d663626",
+      "active_users_per_account": "8dd7c964bd1cf1ec8d3087309b377c47",
+      "accounts_per_plan": "2ba3ede166760fd2342e26f34007b7ad"
+     },
+     "replica": {
+      "events_per_day_per_plan": "1d1abbcf3928668c1a7b212d7d663626",
+      "active_users_per_account": "8dd7c964bd1cf1ec8d3087309b377c47",
+      "accounts_per_plan": "2ba3ede166760fd2342e26f34007b7ad"
+     },
+     "platform": {
+      "events_per_day_per_plan": "1d1abbcf3928668c1a7b212d7d663626",
+      "active_users_per_account": "8dd7c964bd1cf1ec8d3087309b377c47",
+      "accounts_per_plan": "2ba3ede166760fd2342e26f34007b7ad"
+     }
+    },
+    "report_seconds": {
+     "replica": {
+      "events_per_day_per_plan": 3.89,
+      "active_users_per_account": 3.44,
+      "accounts_per_plan": 0.0
+     },
+     "platform": {
+      "events_per_day_per_plan": 0.04,
+      "active_users_per_account": 0.04,
+      "accounts_per_plan": 0.0
+     }
+    },
+    "first_report_after_flip": {
+     "answered_from": "platform",
+     "server": {
+      "kind": "staging in DuckDB",
+      "file": "staging.duckdb",
+      "file_modified": "2026-11-30T15:39:10.847852+00:00"
+     },
+     "digests_equal": true
+    },
+    "writes_logged_during_cutover_window": 1046,
+    "staging": {
+     "quarantine": {}
+    }
+   },
+   "pass": true,
+   "method": "Streaming replica (physical, hot standby) and the platform's staging answer three reports over the 90 days up to an as-of time 30 s before the decision (events counted by received_at up to it on both sides, so the answers hold while the product keeps writing at 12 events a second). From the decision: drain until capture's flushed LSN reaches the primary's pg_current_wal_lsn() at that moment, stop capture, build staging, run the C8 suite for that window, compare the three reports replica against platform, flip the reader in out/reports.json, first report."
+  },
+  {
+   "id": "C10",
+   "what": "Rollback of the same reader",
+   "threshold": "5 minutes or less to answer from the replica again, with the same answers as before the cutover",
+   "measured": {
+    "seconds": 6.6,
+    "limit_seconds": 300,
+    "first_report": {
+     "answered_from": "replica",
+     "server": {
+      "kind": "physical standby",
+      "port": 5432,
+      "replay_lsn": "1/C3162AB0"
+     }
+    },
+    "answers_identical_to_before_the_cutover": true,
+    "digests": {
+     "events_per_day_per_plan": "1d1abbcf3928668c1a7b212d7d663626",
+     "active_users_per_account": "8dd7c964bd1cf1ec8d3087309b377c47",
+     "accounts_per_plan": "2ba3ede166760fd2342e26f34007b7ad"
+    },
+    "rows_per_report": {
+     "events_per_day_per_plan": 120,
+     "active_users_per_account": 25,
+     "accounts_per_plan": 4
+    },
+    "report_seconds": {
+     "events_per_day_per_plan": 3.27,
+     "active_users_per_account": 3.31,
+     "accounts_per_plan": 0.0
+    }
+   },
+   "pass": true,
+   "method": "From the platform reader back to the replica: flip the same configuration line, first report, compare every answer with the replica's before the cutover."
+  },
+  {
+   "id": "C11",
+   "what": "The slot lost: drop it, recreate it, re-snapshot, resume",
+   "threshold": "no change lost between the snapshot and the resumed stream; the time is measured, and sets the target that [13. Quality attributes](../docs/13-quality-attributes.md) lists as not measured",
+   "measured": {
+    "steps_seconds": {
+     "stop_capture": 0.5,
+     "drop_slot": 0.0,
+     "recreate_slot_and_resnapshot": 52.3,
+     "stream_resumed_and_caught_up": 2.0,
+     "stop_capture_again": 0.5,
+     "build_staging_with_reconcile": 45.3,
+     "reconcile_suite": 12.5
+    },
+    "gap_seconds": 180.0,
+    "recovery_total_seconds": 112.8,
+    "gap_start": "2026-11-30 15:51:54.734966+00:00",
+    "gap_end": "2026-11-30 15:54:54.742865+00:00",
+    "catch_up_after_s": 2.0,
+    "staging_build_seconds": 45.3,
+    "reconciled_snapshots": [
+     {
+      "table": "users",
+      "snapshot_lsn": 7576916616,
+      "snapshot_at": "2026-11-30 15:54:54.998696+00:00",
+      "rows_in_snapshot": 59970,
+      "opened_new_row": 0,
+      "opened_new_version": 29,
+      "closed_missing_row": 30
+     },
+     {
+      "table": "accounts",
+      "snapshot_lsn": 7576916616,
+      "snapshot_at": "2026-11-30 15:54:54.998696+00:00",
+      "rows_in_snapshot": 5999,
+      "opened_new_row": 0,
+      "opened_new_version": 20,
+      "closed_missing_row": 1
+     },
+     {
+      "table": "plans",
+      "snapshot_lsn": 7576916616,
+      "snapshot_at": "2026-11-30 15:54:54.998696+00:00",
+      "rows_in_snapshot": 4,
+      "opened_new_row": 0,
+      "opened_new_version": 0,
+      "closed_missing_row": 0
+     }
+    ],
+    "suite": {
+     "as_of": null,
+     "rows": {
+      "tables": {
+       "users": {
+        "source": 59970,
+        "staging": 59970,
+        "equal": true,
+        "content_equal": true
+       },
+       "accounts": {
+        "source": 5999,
+        "staging": 5999,
+        "equal": true,
+        "content_equal": true
+       },
+       "plans": {
+        "source": 4,
+        "staging": 4,
+        "equal": true,
+        "content_equal": true
+       },
+       "events": {
+        "source": 31153153,
+        "staging": 31503153,
+        "purged_rows_in_staging": 350000,
+        "equal": true
+       }
+      },
+      "equal": true,
+      "seconds": 1.04
+     },
+     "events_per_day": {
+      "window": [
+       "2026-09-02",
+       "2026-11-30"
+      ],
+      "days_compared": 29,
+      "days_equal": 29,
+      "mismatched": [],
+      "mismatched_count": 0,
+      "purged_days": [
+       {
+        "day": "2026-07-02",
+        "staging_rows": 350000
+       }
+      ],
+      "equal": true,
+      "seconds": 11.33
+     },
+     "invoices": {
+      "export": {
+       "rows": 70493,
+       "bytes": 323848,
+       "seconds": 0.1
+      },
+      "months_compared": 24,
+      "mismatched": [],
+      "mismatched_count": 0,
+      "grand_total_source": "11703257.00",
+      "grand_total_staging": "11703257.00",
+      "equal": true,
+      "seconds": 0.13
+     },
+     "seconds": 12.55,
+     "all_green": true
+    },
+    "final_state": {
+     "tables": {
+      "accounts": {
+       "source": 5999,
+       "staging": 5999,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "users": {
+       "source": 59970,
+       "staging": 59970,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "plans": {
+       "source": 4,
+       "staging": 4,
+       "equal": true,
+       "content_digest_equal": true
+      },
+      "events": {
+       "source": 31153153,
+       "staging": 31503153,
+       "expected_staging": 31503153,
+       "equal": true
+      }
+     },
+     "state_equal": true,
+     "events_days_mismatched": 0
+    },
+    "gap_events": {
+     "source": 2160,
+     "staging": 2160
+    },
+    "scripted_in_gap": {
+     "users_deleted": 20,
+     "account_deleted": 2653,
+     "users_deleted_with_account": 10,
+     "plan_changes": 10,
+     "purge": {
+      "day": "2026-07-02",
+      "rows_that_day_before": 350000,
+      "rows_deleted": 350000,
+      "xid": 1664,
+      "commit_ts": "2026-11-30T15:52:25.086658+00:00"
+     }
+    },
+    "findings": {
+     "snapshot_log": [
+      [
+       "resnapshot_done",
+       "{\"consistent_point\": \"1/C39E9288\", \"rows\": 31218500, \"taken_at\": \"2026-11-30T15:54:54.998696+00:00\"}"
+      ],
+      [
+       "snapshot_done",
+       "{\"consistent_point\": \"1/BDD60D78\", \"rows\": 31566004, \"taken_at\": \"2026-11-30T15:50:13.947297+00:00\"}"
+      ]
+     ],
+     "accounts_changed_twice_in_gap": 10,
+     "accounts_whose_intermediate_plan_never_appeared": 10,
+     "versions_in_staging_per_account_changed_twice": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "users_changed_twice_in_gap": 10,
+     "users_whose_first_full_name_never_appeared": 10,
+     "first_full_name_rows_in_staging": 0,
+     "versions_in_staging_per_user_changed_twice": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     "gap_delete_close_seconds_after_real_commit": {
+      "n": 30,
+      "min": 150.1,
+      "median": 150.2,
+      "max": 150.2
+     },
+     "gap_delete_distinct_close_timestamps": 1,
+     "gap_delete_close_timestamp": [
+      "2026-11-30 15:54:54.998696+00:00"
+     ],
+     "gap_deleted_account_closed_at": "2026-11-30 15:54:54.998696+00:00"
+    }
+   },
+   "pass": true,
+   "method": "With 12 events a second running: capture stopped, slot dropped, three minutes of writes (two changes to ten accounts and ten users, user deletes, an account delete, 10 plan changes, the purge), slot recreated with an exported snapshot, all four tables copied again as 'R' rows, stream resumed. Staging compares the new snapshot with its own state: rows missing from the snapshot close their Type 2 row, changed rows open a version, new rows are added. Run on its own reload of the baseline data, because the scripted operations use a fixed seed and the C8 run had already deleted the account they pick."
+  }
+ ]
+}

@@ -114,7 +114,8 @@ def run(as_of: datetime, days: int = 7, reader: str | None = None) -> dict:
         server = {"kind": "staging in DuckDB", "file": STAGING.name, "file_modified": built}
         for name, sql in DUCK.items():
             t = time.time()
-            answers[name] = normal(con.execute(sql, params).fetchall())
+            used = {k: v for k, v in params.items() if f"${k}" in sql}  # DuckDB refuses unused names
+            answers[name] = normal(con.execute(sql, used).fetchall())
             seconds[name] = round(time.time() - t, 2)
         con.close()
     else:

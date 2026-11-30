@@ -27,6 +27,7 @@ OUT, q, now = base.OUT, base.q, base.now
 RESULT = base.ROOT / "results" / "cdc-stage2.json"
 PHASES = ["fresh", "c6", "c7", "reload", "c8", "c9", "c11", "report"]
 XID = workload.XID
+REPORT_DAYS = 90  # the window reaches back over the loaded events as well as the live ones
 
 
 def save2(name: str, data: dict) -> None:
@@ -138,6 +139,24 @@ def decisions(con, tbl: str) -> list[dict]:
 def ddl_commit(table: str, column: str):
     return q("select pg_xact_commit_timestamp(xmin) from pg_attribute where attrelid = %s::regclass and attname = %s",
              f"public.{table}", column)[0][0]  # fmt: skip
+
+
+def scripted_summary(done: dict) -> dict:
+    """What workload.scripted did, as counts and the few facts a reader needs."""
+    acct = done["account_deleted"]
+    direct = done["account_delete_direct"]
+    return {
+        "users_deleted": len(done["users_deleted"]),
+        "account_delete_direct": direct if isinstance(direct, str) else direct["sqlstate"],
+        "account_deleted": {
+            "account_id": acct["account_id"],
+            "invoices_deleted_first": acct["invoices_deleted_first"],
+            "users_deleted_with_it": len(acct["users_deleted_with_it"]),
+            "events_left_referencing_it": acct["events_left_referencing_it"],
+        },
+        "plan_changes": len(done["plan_changes"]),
+        "purge": done["purge"],
+    }
 
 
 def gap(a, b) -> float:
@@ -339,10 +358,7 @@ def phase_c8() -> None:
     out = {
         "suite": suite,
         "workload": {
-            "scripted": {
-                k: (v if k in ("purge",) else len(v) if isinstance(v, list) else None)
-                for k, v in done.items()
-            },
+            "scripted": scripted_summary(done),
             "purge": done["purge"],
         },
         "negative_controls": {
@@ -379,7 +395,7 @@ def phase_c9() -> None:
         if replayed and replayed > as_of + timedelta(seconds=1):
             break
         time.sleep(1)
-    pre = reports.run(as_of)  # before the cutover: the replica answers
+    pre = reports.run(as_of, REPORT_DAYS)  # before the cutover: the replica answers
     steps: dict[str, float] = {}
     t0 = time.time()
     t0_pg, target = q("select clock_timestamp(), pg_current_wal_lsn()::text")[0]
@@ -404,19 +420,19 @@ def phase_c9() -> None:
     steps["reconcile_suite"] = secs(mark)
     con.close()
     mark = time.time()
-    from_replica = reports.run(as_of, reader="replica")
-    from_platform = reports.run(as_of, reader="platform")
+    from_replica = reports.run(as_of, REPORT_DAYS, reader="replica")
+    from_platform = reports.run(as_of, REPORT_DAYS, reader="platform")
     steps["compare_three_reports"] = secs(mark)
     same = from_replica["digests"] == from_platform["digests"] == pre["digests"]
     mark = time.time()
     reports.set_reader("platform")
-    first = reports.run(as_of)
+    first = reports.run(as_of, REPORT_DAYS)
     steps["flip_and_first_report"] = secs(mark)
     total = secs(t0)
     # C10: back to the replica
     t1 = time.time()
     reports.set_reader("replica")
-    back = reports.run(as_of)
+    back = reports.run(as_of, REPORT_DAYS)
     c10_total = secs(t1)
     proc.terminate()
     proc.wait(timeout=120)
@@ -526,8 +542,8 @@ def phase_c11() -> None:
         and inter_a[a] != {str(r[0]): r[1] for r in second_a}[a])  # fmt: skip
     versions_a = [
         con.execute(
-            "select count(*) from stg_accounts where account_id = ? and valid_from > ? and valid_from < ?",
-            [r[0], gap_start, gap_end],
+            "select count(*) from stg_accounts where account_id = ? and valid_from > ?",
+            [r[0], gap_start],
         ).fetchone()[0]
         for r in second_a
     ]
@@ -589,7 +605,7 @@ def phase_c11() -> None:
             "accounts_whose_intermediate_plan_never_appeared": lost_a,
             "versions_in_staging_per_account_changed_twice": versions_a,
             "users_changed_twice_in_gap": len(first_u),
-            "users_whose_first_full_name_never_appeared": 10 - seen_a_label if seen_a_label < 10 else 0,
+            "users_whose_first_full_name_never_appeared": len(first_u) - min(seen_a_label, len(first_u)),
             "first_full_name_rows_in_staging": seen_a_label,
             "versions_in_staging_per_user_changed_twice": versions_u,
             "gap_delete_close_seconds_after_real_commit": {
@@ -620,12 +636,12 @@ def phase_report() -> None:
     c6, c7, c8, c9, c11 = (load2(n) for n in ("c6", "c7", "c8", "c9", "c11"))
     reload_, fresh = load2("reload"), load2("fresh")
     methods = {
-        "C6": "Under 12 events a second, `alter table accounts add column tier text` (nullable), then 50 account updates that set it. capture's Relation hook builds an observed contract from the new column list and runs `datacontract breaking` (datacontract-cli 1.2.6) against models/contracts/product-database.odcs.yaml. Staging is built from raw afterwards and compared with the source. The same was done to `users` with `nickname`, to report whether it reaches raw (finding, no threshold).",
+        "C6": "Under 12 events a second, `alter table accounts add column tier text` (nullable), then 50 account updates that set it. capture's Relation hook builds an observed contract from the new column list and runs `datacontract breaking` (datacontract-cli 1.2.6) against models/contracts/product-database.odcs.yaml. The observed contract holds the columns the publication carried when capture started (users.last_seen_at is deliberately left out of the publication, so an unfiltered comparison would report it as removed). Staging is built from raw afterwards and compared with the source. The same was done to `users` with `nickname`, to report whether it reaches raw (finding, no threshold).",
         "C7": "Under the same workload, `alter table users rename column email to email_address`, as in tests/fixtures/product-database-renamed-column.odcs.yaml. The decision comes from the check on the Relation message that carried the first users change after the rename; staging reads the decision table and stops applying users from that change's commit position. Account plan changes and user updates were written after the rename. The schema was renamed back to compare staging with the source.",
-        "C8": "cdc/reconcile.py against the source after 90 s of steady writes plus the scripted deletes, plan changes and purge. Rows per table (current version for Type 2 tables, content digests too), events per day for the last 90 days with purged days listed apart, invoice totals per month in exact decimals from a Parquet stand-in for Stripe's monthly export loaded into DuckDB. Two negative controls (one cent on one invoice; one event removed and one user changed) must be reported.",
-        "C9": "Streaming replica (physical, hot standby) and the platform's staging answer three reports for an as-of window that closed 30 s before the decision, under 12 events a second. From the decision: drain until capture's flushed LSN reaches the primary's pg_current_wal_lsn() at that moment, stop capture, build staging, run the C8 suite for that window, compare the three reports replica against platform, flip the reader in out/reports.json, first report.",
+        "C8": "cdc/reconcile.py against the source after 90 s of steady writes plus the scripted deletes, plan changes and purge. Rows per table (current version for Type 2 tables, content digests too), events per day for the last 90 days with purged days listed apart, invoice totals per month in exact decimals from a Parquet stand-in for Stripe's monthly export loaded into DuckDB. The Parquet file is rewritten from the source just before each suite run, so it is a copy of the source: it tests the load path, month bucketing and exact decimals, not independence from the source (the scripted account delete removes that account's invoices from the source, so a fixed export would differ). Two negative controls (one cent on one invoice; one event removed and one user changed) must be reported, and the suite must be green again after them.",
+        "C9": "Streaming replica (physical, hot standby) and the platform's staging answer three reports over the 90 days up to an as-of time 30 s before the decision (events counted by received_at up to it on both sides, so the answers hold while the product keeps writing at 12 events a second). From the decision: drain until capture's flushed LSN reaches the primary's pg_current_wal_lsn() at that moment, stop capture, build staging, run the C8 suite for that window, compare the three reports replica against platform, flip the reader in out/reports.json, first report.",
         "C10": "From the platform reader back to the replica: flip the same configuration line, first report, compare every answer with the replica's before the cutover.",
-        "C11": "With 12 events a second running: capture stopped, slot dropped, three minutes of writes (two changes to ten accounts and ten users, user deletes, an account delete, 10 plan changes, the purge), slot recreated with an exported snapshot, all four tables copied again as 'R' rows, stream resumed. Staging compares the new snapshot with its own state: rows missing from the snapshot close their Type 2 row, changed rows open a version, new rows are added.",
+        "C11": "With 12 events a second running: capture stopped, slot dropped, three minutes of writes (two changes to ten accounts and ten users, user deletes, an account delete, 10 plan changes, the purge), slot recreated with an exported snapshot, all four tables copied again as 'R' rows, stream resumed. Staging compares the new snapshot with its own state: rows missing from the snapshot close their Type 2 row, changed rows open a version, new rows are added. Run on its own reload of the baseline data, because the scripted operations use a fixed seed and the C8 run had already deleted the account they pick.",
     }
     measured = {
         "C6": {"accounts": c6["accounts"], "users_finding": c6["users_finding"], "staging": c6["staging"]},
