@@ -1,0 +1,121 @@
+{
+  "snowflake": "Snowflake Enterprise, AWS",
+  "version": "10.42.104",
+  "region": "AWS_AP_SOUTH_1",
+  "started": "2026-11-30T18:25:17+00:00",
+  "earlier_attempts_observed": [
+    {
+      "configuration": "the tag's masking_policies referenced the policy resource",
+      "step": "apply",
+      "exit": 1,
+      "failed_resource": "snowflake_masking_policy.mask_personal",
+      "provider_summary": "[errors.go:23] object does not exist or not authorized",
+      "snowflake_error": "002003 (02000): SQL compilation error: Tag 'DPA_POC.TF.CLASS' does not exist or not authorized. Your primary role DPA_POC or one of your secondary roles must have at least one privilege granted on TAG DPA_POC.TF.CLASS.",
+      "why": "the policy was created before the tag its body names, which Snowflake checks at creation"
+    },
+    {
+      "configuration": "the same, in two phases, and the users table without a lifecycle block",
+      "step": "plan_after_apply",
+      "exit": 2,
+      "plan": "Plan: 0 to add, 1 to change, 0 to destroy.",
+      "changed_resource": "snowflake_table.users",
+      "diff": "on each column the policy the tag brought is read back as a masking_policy block (policy_name and using) that the configuration does not declare: '- masking_policy {...} -> null'",
+      "columns_with_the_diff": [
+        "EMAIL",
+        "FULL_NAME",
+        "ROLE"
+      ]
+    }
+  ],
+  "row_read_back": {
+    "owner_role": {
+      "email": "***",
+      "full_name": "***",
+      "role": "admin"
+    },
+    "reader_role": {
+      "email": "ana@example.test",
+      "full_name": "Ana Example",
+      "role": "admin"
+    }
+  },
+  "personal_columns_masked": true,
+  "reader_role_sees_real_values": true,
+  "cleaned_up_by_sql_after_the_destroy": false,
+  "provider": "snowflakedb/snowflake 2.24.0",
+  "tool": "OpenTofu v1.13.9",
+  "steps": {
+    "init": {
+      "command": "tofu init",
+      "exit": 0,
+      "seconds": 0.3
+    },
+    "apply_without_policy_attachment": {
+      "command": "tofu apply",
+      "exit": 0,
+      "seconds": 4.7
+    },
+    "apply": {
+      "command": "tofu apply",
+      "exit": 0,
+      "seconds": 5.2
+    },
+    "plan_after_apply": {
+      "command": "tofu plan",
+      "exit": 0,
+      "seconds": 3.6
+    },
+    "destroy": {
+      "command": "tofu destroy",
+      "exit": 1,
+      "seconds": 7.4,
+      "error": "\nError: 003531 (23001): SQL compilation error: Policy MASK_PERSONAL cannot be dropped/replaced as it is associated with one or more entities.\n\n"
+    },
+    "detach_policy": {
+      "command": "tofu apply",
+      "exit": 0,
+      "seconds": 5.5
+    },
+    "destroy_after_detach": {
+      "command": "tofu destroy",
+      "exit": 0,
+      "seconds": 11.2
+    }
+  },
+  "in_terraform": {
+    "resources": 11,
+    "kinds": [
+      "snowflake_account_role",
+      "snowflake_grant_privileges_to_account_role",
+      "snowflake_masking_policy",
+      "snowflake_schema",
+      "snowflake_table",
+      "snowflake_tag",
+      "snowflake_tag_association"
+    ],
+    "list": [
+      "snowflake_account_role.readers",
+      "snowflake_grant_privileges_to_account_role.database",
+      "snowflake_grant_privileges_to_account_role.schema",
+      "snowflake_grant_privileges_to_account_role.table",
+      "snowflake_grant_privileges_to_account_role.warehouse",
+      "snowflake_masking_policy.mask_personal",
+      "snowflake_schema.poc",
+      "snowflake_table.users",
+      "snowflake_tag.class",
+      "snowflake_tag_association.class[\"internal\"]",
+      "snowflake_tag_association.class[\"personal\"]"
+    ]
+  },
+  "coverage": {
+    "the schema": "✔",
+    "the classification tag": "✔",
+    "the users table": "✔",
+    "the tag on each column": "✔",
+    "the masking policy, its body inside the resource": "✔",
+    "the policy attached to the tag": "✔",
+    "the reader role": "✔",
+    "the grants": "✔"
+  },
+  "plan_after_apply_clean": true
+}
