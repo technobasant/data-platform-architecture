@@ -1,0 +1,250 @@
+{
+  "snowflake": "Snowflake Enterprise, AWS",
+  "version": "10.42.104",
+  "region": "AWS_AP_SOUTH_1",
+  "load": {
+    "rows": {
+      "plans": 4,
+      "accounts": 6000,
+      "users": 60000,
+      "invoices": 70100,
+      "events": 31500000,
+      "fct_daily_usage": 3777730
+    },
+    "seconds": {
+      "plans": 0.5,
+      "accounts": 0.5,
+      "users": 0.6,
+      "invoices": 0.7,
+      "events": 5.5,
+      "fct_daily_usage": 9.4
+    },
+    "events_from": "2026-07-02 00:00:00",
+    "events_to": "2026-09-29 23:59:59.753142",
+    "distinct_event_ids": 31500000,
+    "highest_event_id": 31500000,
+    "events_layout_by_event_at": {
+      "total_partition_count": 8,
+      "average_overlaps": 7.0,
+      "average_depth": 8.0
+    }
+  },
+  "speed": {
+    "warehouse": {
+      "state": "STARTED",
+      "type": "STANDARD",
+      "size": "X-Small",
+      "min_cluster_count": 1,
+      "max_cluster_count": 1,
+      "auto_suspend": 60,
+      "auto_resume": "true",
+      "scaling_policy": "STANDARD",
+      "resource_monitor": null
+    },
+    "result_cache": "off: USE_CACHED_RESULT = FALSE in every analyst session",
+    "warm_up_client_seconds": {
+      "revenue_by_plan_month": 0.29,
+      "active_users_by_plan_day": 1.18,
+      "weekly_event_mix": 1.23,
+      "top_accounts_30d": 0.2
+    },
+    "result_reuse_check_control": {
+      "first_run_flagged": false,
+      "second_run_flagged": true
+    },
+    "analysts_2": {
+      "queries": 40,
+      "in_history": 40,
+      "from_result_cache": 0,
+      "executed": 40,
+      "by_query": {
+        "revenue_by_plan_month": {
+          "runs": 10,
+          "seconds_median": 0.16,
+          "seconds_p95": 0.36,
+          "seconds_max": 0.36,
+          "executing_seconds_median": 0.1,
+          "queued_seconds_max": 0.0,
+          "bytes_scanned_median": 403968
+        },
+        "active_users_by_plan_day": {
+          "runs": 10,
+          "seconds_median": 1.78,
+          "seconds_p95": 2.08,
+          "seconds_max": 2.08,
+          "executing_seconds_median": 1.74,
+          "queued_seconds_max": 0.0,
+          "bytes_scanned_median": 595470336
+        },
+        "weekly_event_mix": {
+          "runs": 10,
+          "seconds_median": 1.72,
+          "seconds_p95": 1.88,
+          "seconds_max": 1.88,
+          "executing_seconds_median": 1.68,
+          "queued_seconds_max": 0.0,
+          "bytes_scanned_median": 595345408
+        },
+        "top_accounts_30d": {
+          "runs": 10,
+          "seconds_median": 0.22,
+          "seconds_p95": 0.36,
+          "seconds_max": 0.36,
+          "executing_seconds_median": 0.19,
+          "queued_seconds_max": 0.0,
+          "bytes_scanned_median": 502486528
+        }
+      },
+      "seconds_median": 0.88,
+      "seconds_p95": 1.97,
+      "queued_seconds_total": 0.0
+    },
+    "analysts_8": {
+      "queries": 64,
+      "in_history": 64,
+      "from_result_cache": 0,
+      "executed": 64,
+      "by_query": {
+        "revenue_by_plan_month": {
+          "runs": 16,
+          "seconds_median": 0.33,
+          "seconds_p95": 0.5,
+          "seconds_max": 0.5,
+          "executing_seconds_median": 0.26,
+          "queued_seconds_max": 0.0,
+          "bytes_scanned_median": 403968
+        },
+        "active_users_by_plan_day": {
+          "runs": 16,
+          "seconds_median": 7.83,
+          "seconds_p95": 8.37,
+          "seconds_max": 8.37,
+          "executing_seconds_median": 7.79,
+          "queued_seconds_max": 0.0,
+          "bytes_scanned_median": 595470336
+        },
+        "weekly_event_mix": {
+          "runs": 16,
+          "seconds_median": 7.41,
+          "seconds_p95": 8.2,
+          "seconds_max": 8.2,
+          "executing_seconds_median": 7.38,
+          "queued_seconds_max": 0.0,
+          "bytes_scanned_median": 595345408
+        },
+        "top_accounts_30d": {
+          "runs": 16,
+          "seconds_median": 0.77,
+          "seconds_p95": 1.23,
+          "seconds_max": 1.23,
+          "executing_seconds_median": 0.73,
+          "queued_seconds_max": 0.0,
+          "bytes_scanned_median": 520423408
+        }
+      },
+      "seconds_median": 3.92,
+      "seconds_p95": 8.2,
+      "queued_seconds_total": 0.0
+    },
+    "warehouse_size_in_history": [
+      "X-Small"
+    ],
+    "clusters_in_history": [
+      1
+    ],
+    "postgres_on_the_primary_seconds_median": {
+      "revenue_by_plan_month": 0.4,
+      "active_users_by_plan_day": 62.0,
+      "weekly_event_mix": 90.19999999999999,
+      "top_accounts_30d": 24.4
+    }
+  },
+  "day": {
+    "warehouse": {
+      "state": "SUSPENDED",
+      "type": "STANDARD",
+      "size": "X-Small",
+      "min_cluster_count": 1,
+      "max_cluster_count": 1,
+      "auto_suspend": 60,
+      "auto_resume": "true",
+      "scaling_policy": "STANDARD",
+      "resource_monitor": null
+    },
+    "started": "2026-11-30T19:00:30+00:00",
+    "build": [
+      {
+        "step": "load_the_day",
+        "statement_ids": [
+          "01c8c354-0003-2ad4-0000-000f864ef60d",
+          "01c8c354-0003-2b06-0000-000f864e470d"
+        ],
+        "client_seconds": 1.59,
+        "rows_deleted": 0,
+        "rows_inserted": 350000
+      },
+      {
+        "step": "replace_the_mart_window",
+        "statement_ids": [
+          "01c8c354-0003-2ad4-0000-000f864ef611",
+          "01c8c354-0003-2b06-0000-000f864e4715"
+        ],
+        "client_seconds": 3.46,
+        "rows_deleted": 83951,
+        "rows_inserted": 125934
+      },
+      {
+        "step": "contract_quality_check",
+        "statement_ids": [
+          "01c8c354-0003-2ace-0000-000f864e66f1"
+        ],
+        "client_seconds": 0.46,
+        "duplicates": 0
+      }
+    ],
+    "analysts": [
+      {
+        "query": "revenue_by_plan_month",
+        "query_id": "01c8c354-0003-2ace-0000-000f864e66f5",
+        "client_seconds": 0.42
+      },
+      {
+        "query": "active_users_by_plan_day",
+        "query_id": "01c8c354-0003-2b06-0000-000f864e471d",
+        "client_seconds": 2.17
+      },
+      {
+        "query": "weekly_event_mix",
+        "query_id": "01c8c354-0003-2ace-0000-000f864e66f9",
+        "client_seconds": 1.87
+      },
+      {
+        "query": "top_accounts_30d",
+        "query_id": "01c8c354-0003-2ad4-0000-000f864ef62d",
+        "client_seconds": 0.21
+      },
+      {
+        "query": "active_users_by_plan_day",
+        "query_id": "01c8c354-0003-2ad4-0000-000f864ef61d",
+        "client_seconds": 2.19
+      },
+      {
+        "query": "weekly_event_mix",
+        "query_id": "01c8c354-0003-2ad4-0000-000f864ef621",
+        "client_seconds": 1.82
+      },
+      {
+        "query": "top_accounts_30d",
+        "query_id": "01c8c354-0003-2ad4-0000-000f864ef625",
+        "client_seconds": 0.28
+      },
+      {
+        "query": "revenue_by_plan_month",
+        "query_id": "01c8c354-0003-2ad4-0000-000f864ef629",
+        "client_seconds": 0.18
+      }
+    ],
+    "last_statement": "2026-11-30T19:00:41+00:00",
+    "stopped": "2026-11-30T19:01:41+00:00"
+  }
+}
