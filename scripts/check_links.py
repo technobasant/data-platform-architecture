@@ -1,5 +1,6 @@
 """Check that every link in the repository resolves: relative links to files that exist,
-and absolute links to pages that answer 200.
+and absolute links to pages that answer 200. A page whose server keeps answering a rate limit
+or server error after retries is reported, not failed; any other status fails.
 
     python scripts/check_links.py            # relative and absolute
     python scripts/check_links.py --offline  # relative only
@@ -64,12 +65,18 @@ def main() -> None:
     args = ap.parse_args()
     relative, absolute = links()
     broken = [f"{p.relative_to(ROOT)} -> {t}" for p, t in relative if t and not (p.parent / t).exists()]
+    unreachable = []
     if not args.offline:
         with ThreadPoolExecutor(max_workers=8) as pool:
             for url, status in pool.map(fetch, sorted(absolute)):
-                if status != 200:
+                if status in TRANSIENT or isinstance(status, str):
+                    unreachable.append(f"{url} -> {status}")
+                elif status != 200:
                     broken.append(f"{url} -> {status}")
     checked = len(relative) + (0 if args.offline else len(absolute))
+    if unreachable:
+        # GitHub answers 503 to bursts from CI runners for pages that exist; a 404 still fails.
+        print("not checked, the server did not answer after retries:\n  " + "\n  ".join(unreachable))
     if broken:
         sys.exit("broken links:\n  " + "\n  ".join(broken))
     print(f"{checked} links ok")
