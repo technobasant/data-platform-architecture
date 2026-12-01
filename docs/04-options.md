@@ -118,7 +118,7 @@ break-even table above says when paying per hour beats paying per scan.
 The decision records: [0001](../decisions/0001-analytics-off-the-product-database.md)
 (analytics leaves the product database), [0004](../decisions/0004-managed-platform.md)
 (managed, not self-run), [0005](../decisions/0005-databricks-or-snowflake.md) (Databricks
-or Snowflake, Proposed until the PoC).
+or Snowflake: Snowflake, on a tie after the PoC).
 
 ---
 

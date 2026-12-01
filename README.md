@@ -47,7 +47,9 @@ product's Postgres on RDS and its one read replica ([the brief](docs/01-brief.md
    scale the list-price bill does not separate them: in the company's EU region, at the
    editions the requirements need, about $710 to $1,000 a month today and $2,900 to $4,000 at
    36 months, against a $15,000 budget; the people to run a self-built lakehouse would cost
-   more than either ([options](docs/04-options.md)).
+   more than either ([options](docs/04-options.md)). The proof of concept scored them 93.4
+   (Databricks) to 91.8, a tie that the rule fixed in advance gives to Snowflake
+   ([14. The platform decision](docs/14-platform-decision.md)).
 4. Months 6–10: customers' usage under a minute old from a store fed by a stream (stage 2).
    Months 10–13: the assistant, on the same governed tables
    ([AI architecture](https://github.com/technobasant/ai-platform-architecture)).
@@ -79,6 +81,7 @@ Detail, timing and exit criteria for each stage are in
 | 11 | [Proof of concept](docs/11-proof-of-concept.md) | Databricks and Snowflake: the dbt project, masking by tag, row filters, erasure through time travel, speed, the day's bill, Terraform |
 | 12 | [SOC 2 readiness](docs/12-soc2-readiness.md) | scope, the control matrix, and what an auditor asks |
 | 13 | [Quality attributes](docs/13-quality-attributes.md) | every quality attribute, where it is designed and what was measured; disaster recovery |
+| 14 | [The platform decision](docs/14-platform-decision.md) | Databricks or Snowflake on one page: parity, where they differ, the recommendation and when to choose differently |
 | | [Decisions](decisions) | 18 decision records with options, drivers and evidence |
 | | [Risks](docs/risks.md), [principles](docs/principles.md) | the register; the rules across decisions |
 
@@ -91,7 +94,7 @@ Detail, timing and exit criteria for each stage are in
 | 0002 | [The product's tables reach the platform by change data capture, not extracts](decisions/0002-cdc-from-the-product-database.md) | Accepted | 533 of 570 account changes in a year seen by monthly snapshots; 15.1% of a year's revenue on the wrong plan with a Type 1 account dimension |
 | 0003 | [Files that land are immutable, and every load writes by key](decisions/0003-files-immutable-loads-by-key.md) | Accepted | 1,638 events never loaded by COPY INTO and Auto Loader after a truncated file was corrected under the same name; 0 of 3,198 bad rows promoted when any failing data-quality check held the day |
 | 0004 | [A managed platform, not a self-run lakehouse](decisions/0004-managed-platform.md) | Accepted | 909,968 rows recovered by snapshot rollback; 20 → 1 files merged per partition by optimize |
-| 0005 | [Databricks or Snowflake: decided by a two-week proof of concept on fixed criteria](decisions/0005-databricks-or-snowflake.md) | Proposed | 11, 46, 3 models, data tests and unit tests that passed when the dbt project was built on Databricks after one change, with revenue figures identical to DuckDB's; 3 of 3 personal columns masked by one policy on the classification tag, including a column on a table created after the policy |
+| 0005 | [Databricks or Snowflake: decided by a two-week proof of concept on fixed criteria](decisions/0005-databricks-or-snowflake.md) | Accepted | 11, 46, 3 models, data tests and unit tests that passed when the dbt project was built on Databricks after one change, with revenue figures identical to DuckDB's; 3 of 3 personal columns masked by one policy on the classification tag, including a column on a table created after the policy |
 | 0006 | [Tables are kept in an open format, in storage the company owns](decisions/0006-open-format-in-the-clients-account.md) | Accepted | 909,968 rows recovered by snapshot rollback; 88 ms one-month predicate over 1.5M Iceberg rows |
 | 0007 | [A Kimball star, with Type 2 history for every attribute a fact is reported by](decisions/0007-history-for-attributes-facts-read-against.md) | Accepted | 15.1% of a year's revenue on the wrong plan with a Type 1 account dimension; 5,048 of 5,048 invoices on the plan they billed, Type 2 dimension from dbt snapshots |
 | 0008 | [Incremental models load their run's window and replace it by key](decisions/0008-incremental-by-interval.md) | Accepted | 96.56% of a month's events lost by high-water-mark loads backfilled newest day first, every run green; 0 of 89,508 events loaded by a data-interval incremental model on Airflow 3's default @daily, in 30 successful runs |

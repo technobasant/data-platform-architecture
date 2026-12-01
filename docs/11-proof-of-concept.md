@@ -3,10 +3,11 @@
 [0005](../decisions/0005-databricks-or-snowflake.md) decides between Databricks and Snowflake by
 a two-week proof of concept on criteria fixed in advance. Every criterion has run on
 Databricks and on Snowflake; criteria 1 and 2 ran in
-[data-stack-lab](https://github.com/technobasant/data-stack-lab), the rest here. 0005 stays
-Proposed until the decision is written. Its scoring rule is fixed in
-[0005](../decisions/0005-databricks-or-snowflake.md#scoring) before the last measurement, the
-Databricks day at a one-minute auto-stop.
+[data-stack-lab](https://github.com/technobasant/data-stack-lab), the rest here. 0005 is
+Accepted: Snowflake, on the tie rule its [scoring](../decisions/0005-databricks-or-snowflake.md#scoring)
+fixed before the last figure, the Databricks day at a one-minute auto-stop. That figure is
+estimated, because Free Edition will not set the auto-stop.
+[14. The platform decision](14-platform-decision.md) has the result on one page.
 
 The Databricks half ran on Databricks Free Edition (Databricks SQL 2026.39, Unity Catalog, one
 serverless SQL warehouse of the smallest size, 2X-Small), by
@@ -288,7 +289,9 @@ hour. The day's own interval, 70 s from resume to suspend, is 0.0264 credits of 
 
 The day costs 10 cents on Snowflake against 68 cents on Databricks, but that is the
 idle setting, not the platform: Databricks ran at its default 10-minute auto-stop, and a
-serverless SQL warehouse can be set to stop after one minute through its API. An hour awake
+serverless SQL warehouse can be set to stop after one minute through its API. Free Edition
+would not set it, so [0005](../decisions/0005-databricks-or-snowflake.md#scoring) estimates the
+one-minute day from this one, at about $0.13. An hour awake
 costs $5.27 on Snowflake's smallest Gen2 warehouse against $3.64 on Databricks' smallest size,
 so the monthly picture follows the hours awake:
 
