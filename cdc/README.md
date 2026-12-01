@@ -5,6 +5,8 @@ a stand-in for the managed CDC service, the product's workload, the staging logi
 reconciliation suite, and the runs that write [`../results/cdc-stage1.json`](../results/cdc-stage1.json)
 (C1 to C5, C12) and [`../results/cdc-stage2.json`](../results/cdc-stage2.json) (C6 to C11).
 
+Taking this over? Start with [`HANDOVER.md`](HANDOVER.md) (six exercises) and keep [`HANDOVER-LOG.md`](HANDOVER-LOG.md) open beside it.
+
 ## Results
 
 Against the lab copy of the company's database (Postgres 17, 31.5 million events), at the

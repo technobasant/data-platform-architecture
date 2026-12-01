@@ -91,7 +91,8 @@ Not rehearsed: the revenue-by-plan row, which needs the marts; the managed CDC s
 itself, for which the lab uses a capture process reading the same stream; and the waves'
 calendar, whose times remain estimates for a team of two growing to four. The results are
 in [`results/cdc-stage1.json`](../results/cdc-stage1.json) and
-[`results/cdc-stage2.json`](../results/cdc-stage2.json).
+[`results/cdc-stage2.json`](../results/cdc-stage2.json). The handover pack for this slice, six exercises
+with a log of every question asked, is in [`cdc/HANDOVER.md`](../cdc/HANDOVER.md).
 
 ---
 
