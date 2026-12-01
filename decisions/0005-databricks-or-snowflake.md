@@ -1,6 +1,6 @@
 # 0005. Databricks or Snowflake: decided by a two-week proof of concept on fixed criteria
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-10-19
 - Deciders: CTO, CFO, data lead; proposed by the architect
 - Evidence: dsl_dbt_databricks, dpa_tag_masking, dsl_databricks_corrected_missed, dpa_bi_speed, dpa_terraform_coverage, dpa_day_bill, sf_tag_masking, sf_masking_per_type, sf_session_variable_filter, sf_erasure_time_travel, sf_bi_speed, sf_terraform_coverage, sf_day_credits, dsl_dbt_snowflake, dsl_snowflake_corrected
@@ -62,19 +62,27 @@ types, not model logic.
 | 2 | Ingestion (20) | exact only with one loader and a `MERGE` on the event key, on both; CDC from the primary was measured on neither and does not score | 20 | 20 |
 | 3 | Governance (20) | 3 of 3 personal columns masked from the tag, no cross-account row through the identity mapping, on both; the Q13 audit query was run on neither | 20 | 20 |
 | 4 | Erasure (15) | days until an erased row is beyond anyone's recovery: 15 and 21 | 15 | 10.7 |
-| 5 | Cost (20) | the day's billed cost at EU list price, each warehouse at its shortest idle setting | open | open |
+| 5 | Cost (20) | the day's billed cost at EU list price, each warehouse at its shortest idle setting: $0.103 measured on Snowflake, $0.13 estimated on Databricks (below) | 15.5 | 20 |
 | 6 | Speed (10) | the slowest report's median, averaged over the two concurrencies as a ratio: 1.52 s and 1.78 s with two analysts, 2.82 s and 7.83 s with eight | 10 | 6.1 |
 | 7 | Operability (15) | the share of governance objects Terraform owned: 6 of 7 and 8 of 8 | 12.9 | 15 |
-| | **Without cost** | | **77.9** | **71.8** |
+| | Without cost | | 77.9 | 71.8 |
+| | **Total** | | **93.4** | **91.8** |
 
 Cost is read as the criterion states it, the measured bill for the daily build and the
-reports, not the price of an hour awake. The day measured so far is not that comparison yet:
-Snowflake ran with a 60-second auto-suspend, the least it bills for a resume, and cost $0.103;
-Databricks ran its default 10-minute auto-stop and cost $0.68. A serverless SQL warehouse can
-stop after one minute when set through the API, so the Databricks day is measured again at
-one minute, and that figure is scored.
+reports, not the price of an hour awake. Snowflake ran with a 60-second auto-suspend, the least
+it bills for a resume, and cost $0.103, measured. Databricks ran its default 10-minute
+auto-stop and cost $0.68. A serverless SQL warehouse can stop after one minute when set through
+the API, but Databricks Free Edition, where this half ran, refuses every way to get there: it
+will not edit a warehouse, hold a second one (one is the limit, stopped or not), or delete the
+one it has, through the API or the UI.
 
-What that figure decides, from the scores above:
+So the one-minute day is estimated, from the measured one. Its bill covered the warehouse from
+starting to fully stopped: 0.7431 DBU is 669 s at 4 DBU an hour, against 671 s from the
+STARTING to the STOPPED event, the 30-second shutdown included. With the same 38 s of work, the
+same 3 s before auto-stop fired and the same shutdown, a one-minute day is awake about 131 s:
+0.146 DBU, $0.13 at $0.91 a DBU. That figure scores 15.5 of 20.
+
+What the figure decides, from the scores above (fixed before the estimate was made):
 
 | Databricks day at one minute | Result |
 |---|---|
@@ -82,12 +90,20 @@ What that figure decides, from the scores above:
 | $0.109 to $0.231 | a tie within 5 points, which goes to the lower measured cost at 36 months: Snowflake ($3,858 a month against $4,001) |
 | over $0.231 | Snowflake, by more than 5 points |
 
-The first day was awake 69 s beyond its idle wait, start-up included, which puts a one-minute
-day near $0.13; that is an estimate, and the measurement replaces it. Read the other way, by
-the price of an hour awake on the smallest size of each ($3.64 against $5.27), Databricks would
-take the full 20 and win at 97.9 to 85.6; at the Medium size the cost model prices, the two are
-within 4% ($21.84 against $21.06). Speed was measured on the smallest size each sells, and
-Snowflake's is the dearer of the two.
+**Result: Databricks 93.4, Snowflake 91.8, a tie within 5 points, which goes to Snowflake.**
+The estimate sits inside the tie band, not on its edge: the day would have to cost 18% less, 107 s
+awake or under, for Databricks to win outright, and the billed shutdown alone rules that out.
+
+What the result does and does not say. The scores do not separate the platforms by much, and
+the figure that breaks the tie, the cost model's 36-month bill, has the two within 4%, inside
+what its assumption on hours awake can move. Read by the price of an hour awake on the smallest
+size of each ($3.64 against $5.27), Databricks would take the full 20 and win at 97.9 to 85.6;
+at the Medium size the cost model prices, an hour is $21.84 against $21.06. Speed
+was measured on the smallest size each sells, and Snowflake's is the dearer of the two. What
+the rule fixed in advance records is that neither the measured criteria nor the bill give
+Databricks a lead of more than 5 points, and on the figure chosen to break a tie, Snowflake is
+lower. [14. The platform decision](../docs/14-platform-decision.md) puts this on one page, with
+the conditions that would change it.
 
 ## Consequences
 
@@ -98,8 +114,9 @@ Snowflake's is the dearer of the two.
 
 ## Revisit when
 
-The proof of concept completes: this record becomes Accepted with the scores as evidence.
-After that, at contract renewal, or if the measured bill passes the budget.
+A workspace that allows a one-minute auto-stop measures the Databricks day: under $0.109
+reverses this decision, over $0.231 confirms it outright. After that, at contract renewal, or
+if the measured bill passes the budget.
 
 ## Evidence
 

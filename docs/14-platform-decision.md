@@ -44,7 +44,7 @@ Both passed every must-pass of 0005, on the same data and the same steps:
 |---|---|---|---|
 | Slowest report, eight analysts, smallest size | 2.8 s | 7.8 s | measured |
 | Price of an hour awake, smallest size, EU list | $3.64 | $5.27 | measured rate, list price |
-| One day's build and reports | <!-- PENDING: one-minute day --> | $0.10 (70 s awake) | measured |
+| One day's build and reports, each at its shortest idle setting | $0.13 (about 131 s awake) | $0.10 (70 s awake) | Snowflake measured; Databricks estimated from its measured day, because Free Edition will not set a one-minute stop |
 | Monthly bill at 36 months, Medium size | $4,001 | $3,858 (Enterprise) | estimated: the cost model's assumptions on growth and hours awake |
 | Terraform ownership of governance objects | 6 of 7 (the mask function is SQL) | 8 of 8, with two applies and one drift ignored | measured |
 | Tables in an open format in the company's account | Delta on its S3, read as Iceberg through UniForm | by configuration (Iceberg tables) | documented, not measured |
@@ -52,14 +52,44 @@ Both passed every must-pass of 0005, on the same data and the same steps:
 
 ## Recommendation
 
-<!-- PENDING: the score from 0005's rule and the recommendation it gives -->
+**Snowflake, on Enterprise edition** (which masking, row access policies and Time Travel past
+one day need).
+
+Under 0005's rule, fixed before the last figure was in, Databricks scores 93.4 of 100 and
+Snowflake 91.8. That is a tie within 5 points, and the rule gives a tie to the lower bill at
+36 months: Snowflake's, $3,858 a month against $4,001 (estimated; with the cost model's
+operations time, $4,958 against $5,651). Databricks is ahead on speed and erasure; Snowflake
+on the day's cost and Terraform. Both bills sit far under the $15,000 budget: the bill names
+the winner only because the rule chose it to break a tie. What makes the tie-break safe to
+follow is that it agrees with the constraints that weigh most here: a team of two with no one
+on call, and CDC from Postgres on a connector that is generally available rather than in
+Public Preview.
+
+The dbt project and the contracts ran on both, Databricks needing only contract type names
+changed, so if a condition below turns, moving costs the ingestion and the policies, not the
+models.
 
 ## Choose differently if
 
-<!-- PENDING: conditions, written once the result is known -->
+- **A paid Databricks workspace bills the one-minute day under $0.109.** Databricks then wins
+  by more than 5 points. This is the one cost figure not measured; the billed 30-second
+  shutdown puts it near $0.13.
+- **Eight analysts at once is the normal load, not the peak**, and 7.8 s for the slowest
+  report is too slow. On the smallest size Databricks answered in 2.8 s; Snowflake would need
+  a larger warehouse, which was not measured.
+- **Tables must stay in an open format in the company's own S3 by default**, for stage 3 or
+  as the exit plan. Databricks keeps Delta there and serves it as Iceberg through UniForm;
+  Snowflake gets there only by configuring Iceberg tables.
+- **The BI warehouse stays awake most of the day on the smallest size.** An hour there is
+  $3.64 on Databricks against $5.27 on Snowflake, so the bill follows hours awake and turns
+  toward Databricks. At the Medium size the cost model prices, Snowflake's hour is 4% the
+  cheaper, so this holds only while the smallest size is enough.
 
 ## Not measured
 
-CDC from the primary on either platform; a deployment in the company's EU region (the
+Snowflake-managed Iceberg tables, the format [0006](../decisions/0006-open-format-in-the-clients-account.md)
+sets on Snowflake: speed, erasure and the day's bill were measured on its native tables. The
+Databricks day at a one-minute auto-stop (Free Edition refuses to set it, add a second
+warehouse or delete the first); CDC from the primary on either platform; a deployment in the company's EU region (the
 Snowflake half ran in another AWS region, priced at EU rates); the Fail-safe week running
 out; the Q13 audit query.
