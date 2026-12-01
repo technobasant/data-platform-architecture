@@ -18,8 +18,9 @@ The same experiments as poc/databricks/run.py, on a schema DPA_POC.POC of an Ent
     python poc/snowflake/run.py                       # masking, row_filter, erasure
     python poc/snowflake/run.py erasure_storage       # later: the storage views again
 
-Needs the SNOWFLAKE_* variables of conn.py. Creates and replaces the schema DPA_POC.POC, the tag
-`class` and the roles DPA_POC_PERSONAL_READERS, DPA_POC_ACCT_A and DPA_POC_ACCT_B.
+Needs the SNOWFLAKE_* variables of conn.py. Creates the schema DPA_POC.POC, the tag
+`class` and the roles DPA_POC_PERSONAL_READERS, DPA_POC_ACCT_A and DPA_POC_ACCT_B if they are
+missing, and replaces the tables and policies of each experiment.
 """
 
 from __future__ import annotations
@@ -370,7 +371,7 @@ def storage(sf: Snowflake, table: str) -> dict:
         f"WHERE TABLE_SCHEMA = '{SCHEMA}' AND TABLE_NAME = '{table.upper()}'"
     )
     at = datetime.now(UTC).isoformat(timespec="seconds")
-    if not rows:  # the view lists a table some time after it is created
+    if not rows:  # this view returns no rows unless the role is ACCOUNTADMIN, which the test role is not
         return {"at": at, "listed": False}
     row = rows[0]
     return {
@@ -385,7 +386,7 @@ def storage(sf: Snowflake, table: str) -> dict:
 
 
 def storage_until(sf: Snowflake, table: str, done, seconds: int = 300, every: int = 30) -> list[dict]:
-    """Snapshots of the storage view until `done(snapshot)` or the time is up: the view lags."""
+    """Snapshots of the storage view until `done(snapshot)` or the time is up."""
     started, snapshots = time.time(), []
     while True:
         snapshots.append({"seconds_after": round(time.time() - started), **storage(sf, table)})
@@ -438,14 +439,16 @@ def erasure(sf: Snowflake, kind: str) -> dict:
 
 
 def erasure_storage(sf: Snowflake) -> dict:
-    """The storage views once more, and ACCOUNT_USAGE's (it lags up to 90 minutes)."""
+    """The storage views once more, and ACCOUNT_USAGE's (it lags up to 90 minutes): the live table, not an
+    earlier one of the same name that CREATE OR REPLACE dropped."""
     out = {}
     for kind in ("permanent", "transient"):
         table = f"user_events_{kind}"
         usage = sf.sql("SELECT ACTIVE_BYTES, TIME_TRAVEL_BYTES, FAILSAFE_BYTES, RETAINED_FOR_CLONE_BYTES "
                        "FROM SNOWFLAKE.ACCOUNT_USAGE.TABLE_STORAGE_METRICS "
                        f"WHERE TABLE_CATALOG = '{DATABASE}' AND TABLE_SCHEMA = '{SCHEMA}' "
-                       f"AND TABLE_NAME = '{table.upper()}'")  # fmt: skip
+                       f"AND TABLE_NAME = '{table.upper()}' AND TABLE_DROPPED IS NULL "
+                       "ORDER BY TABLE_CREATED DESC")  # fmt: skip
         out[kind] = {
             "information_schema": storage(sf, table),
             "account_usage": dict(zip(("active_bytes", "time_travel_bytes", "failsafe_bytes",

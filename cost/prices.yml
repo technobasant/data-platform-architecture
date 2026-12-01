@@ -23,6 +23,12 @@ snowflake:
     unit: credits per hour (Gen1)
     source: https://docs.snowflake.com/en/user-guide/warehouses-overview
     quote: "Credits / hour (Gen1 warehouses) … Medium 4"
+  xsmall_gen2_warehouse_credits_per_hour:
+    value: 1.35
+    unit: credits per hour (Gen2, AWS)
+    source: https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf
+    quote: "Table 1(b): Table for Virtual Warehouse Services, Gen 2 Warehouse … AWS 1.35 2.7 5.4"
+    note: the X-Small size, the one the proof of concept ran on (docs/11); the columns are X-Small, Small and Medium
   storage_per_tb_month:
     value: 23.00
     unit: USD per TB-month

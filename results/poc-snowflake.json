@@ -400,24 +400,24 @@
   "erasure_storage": {
     "permanent": {
       "information_schema": {
-        "at": "2026-11-30T19:27:18+00:00",
+        "at": "2026-12-01T01:47:19+00:00",
         "listed": false
       },
       "account_usage": {
-        "active_bytes": 0,
+        "active_bytes": 10240,
         "time_travel_bytes": 0,
-        "failsafe_bytes": 0,
+        "failsafe_bytes": 10240,
         "retained_for_clone_bytes": 0
       }
     },
     "transient": {
       "information_schema": {
-        "at": "2026-11-30T19:27:20+00:00",
+        "at": "2026-12-01T01:47:21+00:00",
         "listed": false
       },
       "account_usage": {
         "active_bytes": 10240,
-        "time_travel_bytes": 10240,
+        "time_travel_bytes": 0,
         "failsafe_bytes": 0,
         "retained_for_clone_bytes": 0
       }

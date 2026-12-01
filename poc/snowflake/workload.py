@@ -9,8 +9,8 @@ steps as poc/databricks/workload.py:
          (fct_daily_usage, models/contracts/usage-mart.odcs.yaml) built from them.
   speed  the BI query set of baseline/analytics.sql, unchanged but for the timestamp
          literals, by 2 and by 8 analysts at once, one connection each, after one warm-up
-         pass, result cache off. Timings are the warehouse's own, from the query history, and
-         every statement's operator stats are checked for a result-cache hit.
+         pass, result cache off. Timings are each query's total elapsed time from the query
+         history, and every statement's operator stats are checked for a result-cache hit.
   day    from a suspended warehouse, at the start of an hour: the daily build (30 September's
          350,000 events loaded by DELETE and INSERT in one transaction, the mart's last three
          days replaced the same way, as decision 0008 has it, and the contract's quality
@@ -60,7 +60,7 @@ FIRST = "'2026-07-02 00:00:00'::TIMESTAMP_NTZ"
 STEP = f"FLOOR(id * {DAYS * 86_400_000_000 // 10_000} / {DAYS * EVENTS_A_DAY // 10_000})::BIGINT"
 EVENT_TYPES = ("'login', 'view_dashboard', 'view_dashboard', 'create_report', 'share_report', "
                "'export_csv', 'invite_user', 'api_call'")  # fmt: skip
-CREDITS_AN_HOUR = 1  # an X-Small warehouse
+CREDITS_AN_HOUR = 1.35  # an X-Small Gen2 warehouse on AWS
 REUSE = "QUERY RESULT REUSE"  # the operator of a statement answered from the result cache
 
 
@@ -268,7 +268,7 @@ def warehouse(sf: Snowflake) -> dict:
     finally:
         cursor.close()
     keep = ("state", "type", "size", "min_cluster_count", "max_cluster_count", "auto_suspend", "auto_resume",
-            "scaling_policy", "resource_monitor")  # fmt: skip
+            "scaling_policy", "resource_monitor", "resource_constraint")  # fmt: skip
     return {
         k: (None if k == "resource_monitor" and row.get(k) in (None, "null") else row.get(k)) for k in keep
     }
@@ -400,14 +400,16 @@ def busy_seconds(spans: list[tuple[datetime, datetime]]) -> float:
 
 def uptime_intervals(events: list[tuple[str, str, datetime]]) -> list[tuple[datetime, datetime | None]]:
     """The warehouse's running intervals from its events (name, state, time): from each
-    RESUME_WAREHOUSE to the SUSPEND_WAREHOUSE (COMPLETED) after it; an interval with no suspend
-    in the events has no end. A resume while running is not a new start."""
+    RESUME_WAREHOUSE to the first SUSPEND_WAREHOUSE after it; an interval with no suspend in the
+    events has no end. A resume while running is not a new start. The events history records
+    SUSPEND_WAREHOUSE only as STARTED (WAREHOUSE_CONSISTENT follows within a tenth of a second),
+    so the state is not used."""
     out: list[tuple[datetime, datetime | None]] = []
     running_since = None
-    for name, state, at in sorted(events, key=lambda e: e[2]):
+    for name, _state, at in sorted(events, key=lambda e: e[2]):
         if name == "RESUME_WAREHOUSE" and running_since is None:
             running_since = at
-        elif name == "SUSPEND_WAREHOUSE" and state == "COMPLETED" and running_since is not None:
+        elif name == "SUSPEND_WAREHOUSE" and running_since is not None:
             out.append((running_since, at))
             running_since = None
     if running_since is not None:
@@ -467,7 +469,7 @@ def step_bill(sf: Snowflake, day: dict) -> dict:
             "first_statement_start": str(day_start),
             "last_statement_end": str(day_end),
             **derived_uptime(day_start, day_end, int(day["warehouse"]["auto_suspend"])),
-            "credits_at": f"{CREDITS_AN_HOUR} credit an hour (X-Small)",
+            "credits_at": f"{CREDITS_AN_HOUR} credits an hour (X-Small, Gen2, AWS)",
             "work_seconds": round(busy, 2),
             "queued_provisioning_seconds": round(
                 sum(int(s["QUEUED_PROVISIONING_TIME"] or 0) for s in seen.values()) / 1000, 1
@@ -525,16 +527,19 @@ def step_bill(sf: Snowflake, day: dict) -> dict:
             for a, b in intervals if (a, b) != day_interval
         ],
     }  # fmt: skip
-    if closed:
-        total = sum((b - a).total_seconds() for a, b in intervals if b)
-        mine = (day_interval[1] - day_interval[0]).total_seconds()
-        billed = out["billed"]["credits_billed_in_the_window"]
-        if billed is not None and total:
-            out["billed"]["day_share_if_credits_follow_uptime"] = {
-                "assumption": "credits proportional to uptime seconds within the window",
-                "share": round(mine / total, 4),
-                "credits": round(billed * mine / total, 5),
-            }
+    if closed and metering and all(b for _, b in intervals):
+        # Compute credits only: cloud services are billed only beyond 10% of the day's compute.
+        compute = sum(float(r[3]) for r in metering)
+        total = sum(max((b - a).total_seconds(), 60) for a, b in intervals)  # each resume bills 60 s at least
+        mine = max((day_interval[1] - day_interval[0]).total_seconds(), 60)
+        out["billed"]["day_share_if_credits_follow_uptime"] = {
+            "assumption": "compute credits proportional to billed uptime seconds within the window",
+            "compute_credits_in_the_window": round(compute, 5),
+            "billed_uptime_seconds_in_the_window": round(total, 1),
+            "credits_an_hour_implied": round(compute / (total / 3600), 3),
+            "share": round(mine / total, 4),
+            "credits": round(compute * mine / total, 5),
+        }
     if not out["billed"]["landed"]:
         out["billed"]["note"] = "not landed yet: ACCOUNT_USAGE lags up to about 3 hours; run bill again"
     return out

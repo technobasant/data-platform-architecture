@@ -4,13 +4,67 @@
   "region": "AWS_AP_SOUTH_1",
   "audit": {
     "window_days": 90,
-    "ran_at": "2026-11-30T19:27:12+00:00",
-    "columns_tagged_personal_landed": 0,
-    "access_history_rows_in_window": 1520,
-    "access_history_latest_statement": "2026-11-30 19:24:25.795000+00:00",
-    "reads": [],
-    "query_seconds": 1.6,
-    "landed": false,
-    "note": "ACCOUNT_USAGE.TAG_REFERENCES holds no personal column of the proof of concept yet (it lags up to about 2 hours), so no read can be matched to one; run audit again"
+    "ran_at": "2026-11-30T22:35:26+00:00",
+    "columns_tagged_personal_landed": 5,
+    "access_history_rows_in_window": 2627,
+    "access_history_latest_statement": "2026-11-30 20:37:57.803000+00:00",
+    "reads": [
+      {
+        "reader": "principal-c724cea8",
+        "role": "DPA_POC",
+        "through": "dpa-poc governance",
+        "column": "DPA_POC.POC.SUPPORT_CONTACTS_TYPED.BIRTH_DATE",
+        "reads": 9,
+        "first": "2026-11-30 18:06:12.468000+00:00",
+        "last": "2026-11-30 18:07:24.607000+00:00"
+      },
+      {
+        "reader": "principal-c724cea8",
+        "role": "DPA_POC",
+        "through": "dpa-poc governance",
+        "column": "DPA_POC.POC.SUPPORT_CONTACTS_TYPED.PHONE_NUMBER",
+        "reads": 9,
+        "first": "2026-11-30 18:06:12.468000+00:00",
+        "last": "2026-11-30 18:07:24.607000+00:00"
+      },
+      {
+        "reader": "principal-c724cea8",
+        "role": "DPA_POC",
+        "through": "dpa-poc governance",
+        "column": "DPA_POC.POC.USERS.EMAIL",
+        "reads": 5,
+        "first": "2026-11-30 18:06:08.292000+00:00",
+        "last": "2026-11-30 18:07:21.125000+00:00"
+      },
+      {
+        "reader": "principal-c724cea8",
+        "role": "DPA_POC",
+        "through": "dpa-poc governance",
+        "column": "DPA_POC.POC.USERS.FULL_NAME",
+        "reads": 3,
+        "first": "2026-11-30 18:06:08.435000+00:00",
+        "last": "2026-11-30 18:07:19.474000+00:00"
+      },
+      {
+        "reader": "principal-c724cea8",
+        "role": "DPA_POC_PERSONAL_READERS",
+        "through": "dpa-poc governance",
+        "column": "DPA_POC.POC.USERS.EMAIL",
+        "reads": 3,
+        "first": "2026-11-30 18:06:09.736000+00:00",
+        "last": "2026-11-30 18:07:20.627000+00:00"
+      },
+      {
+        "reader": "principal-c724cea8",
+        "role": "DPA_POC",
+        "through": "dpa-poc governance",
+        "column": "DPA_POC.POC.SUPPORT_CONTACTS.PHONE",
+        "reads": 3,
+        "first": "2026-11-30 18:06:08.619000+00:00",
+        "last": "2026-11-30 18:07:19.608000+00:00"
+      }
+    ],
+    "query_seconds": 4.04,
+    "landed": true
   }
 }
