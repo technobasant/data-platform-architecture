@@ -133,7 +133,7 @@ feature to ship around.
 
 | Zone | Retention | On an erasure request |
 |---|---|---|
-| `raw` | 25 months | rows deleted by `user_id` and by the user's e-mail, within 7 days |
+| `raw` | 25 months | rows deleted by `user_id` and by the user's exact e-mail address, within 7 days; the files are then rewritten, because a delete leaves the old bytes in them |
 | `staging` | rebuilt | gone on the next build |
 | identity table (`stg_users`, `stg_billing_customer`) | while the account is active | erased by key within 7 days; this is the one place in `history`/`marts` territory personal columns are allowed to be, and the one place erasure has to reach beyond `raw` ([0017](../decisions/0017-personal-data-in-one-place.md)) |
 | `history`, `marts` (everywhere else) | indefinitely | no personal columns; the user's id is kept, unlinked from any identifier |
@@ -151,7 +151,10 @@ than a convention: a mart column tagged `personal` fails the build.
 
 An erasure is done when the proof query, run after day 30, finds no identifier of the
 person in any table or reachable version, and its result is stored in `audit`
-([0012](../decisions/0012-erasure.md)). Measured on both platforms in the proof of concept.
+([0012](../decisions/0012-erasure.md)). The proof of concept measured on both platforms how
+long a deleted row stays reachable through table versions; the erasure job and its proof
+query ran end to end in the CDC lab, on a product database with a replica
+([15. One field, end to end](15-one-field-end-to-end.md)).
 
 ## Retention schedule
 

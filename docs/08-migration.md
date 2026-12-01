@@ -82,9 +82,9 @@ reader are rehearsed against the lab copy of the company's database
   deliberate breaks, one cent on one invoice and one missing event. The Stripe side was a
   copy of the source rewritten before each run, so the rehearsal tests the load path and
   exact decimals, not that Stripe and the product agree.
-- **Cutover of one reader:** 27 s from the decision to the first report answered by the
+- **Cutover of one reader:** 23 s from the decision to the first report answered by the
   platform, with the reconciliation green up to a fixed time 40 s before the decision,
-  against a 15-minute limit. **Rollback:** 6.6 s, with the
+  against a 15-minute limit. **Rollback:** 5.8 s, with the
   same answers as before. Both time the work around the switch (draining, rebuilding,
   reconciling, comparing), not the 10 working days of side-by-side running above.
 - **Capture:** p95 lag 1.1 s at the brief's peak; nothing lost when capture crashed mid-batch.

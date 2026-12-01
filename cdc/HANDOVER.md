@@ -180,7 +180,7 @@ re-snapshot (its copy carries the snapshot's time). The end is the `taken_at` in
   `uv run --group cdc python -m cdc.reconcile` prints `"all_green": true`.
 - Your written answer says what the re-snapshot cannot recover, in the words of the runbook.
 
-**Time.** No limit set. The lab measured 113 s from the new slot to a green suite
+**Time.** No limit set. The lab measured 100 s from the new slot to a green suite
 ([`README.md`](README.md), C11). Expected: 30 minutes for the exercise. Note your own time
 from the new slot to the green suite.
 
@@ -313,7 +313,7 @@ capture still holds the DuckDB file.
 
 `python -m cdc.reports set-reader replica`, then `cdc.reports run --as-of <same time>` with the
 same `--days`. `"answered_from": "replica"`, same digests as step 4 of E3. Adding `--answers`
-prints the answers themselves, for a full comparison. The lab took 6.6 s with the 90-day window;
+prints the answers themselves, for a full comparison. The lab took 5.8 s with the 90-day window;
 the verification run took under 1 s with a 7-day window. Stop the writes (Ctrl-C in the
 workload's terminal) when E4 is done.
 
@@ -353,7 +353,7 @@ A correct run: `python -m cdc.capture --resnapshot`, waited until streaming (the
 31.2 million rows took 55 s), a marker as above and a wait for its xid, capture stopped,
 `python -m cdc.staging`, then `python -m cdc.reconcile` with `"all_green": true`. In the
 scripted verification run that took about 110 s from the new slot to the green suite, as the
-runbook says (113 s). Step by step from the README's table, unscripted, it took about 150 s. Waiting for the primary's
+runbook says (100 s). Step by step from the README's table, unscripted, it took about 150 s. Waiting for the primary's
 `pg_current_wal_lsn()` instead of a marker does not work here: on an idle primary the confirmed
 position never reaches it, and the wait ran 8 minutes until a write arrived. Log it if the
 engineer tries.

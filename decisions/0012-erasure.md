@@ -3,7 +3,9 @@
 - Status: Accepted
 - Date: 2026-10-19
 - Deciders: security and compliance lead, CTO; proposed by the architect
-- Evidence: dpa_erasure_time_travel, dpa_erasure_after_retention, dpa_erasure_uniform, cdc_lastseen_resent, sf_erasure_time_travel
+- Amended: 2026-12-01, with the CDC lab's end-to-end erasure drill and the rewrite of `raw` it
+  showed was needed
+- Evidence: dpa_erasure_time_travel, dpa_erasure_after_retention, dpa_erasure_uniform, cdc_lastseen_resent, sf_erasure_time_travel, cdc_erasure_rows, cdc_erasure_rewrite, cdc_erasure_wal
 
 ## Context
 
@@ -55,8 +57,20 @@ beyond anyone's within 21:
   update to `users` re-sends the published columns, including the updates that only move
   `last_seen_at` ([0002](0002-cdc-from-the-product-database.md)). Deleting by key in `raw`
   covers them; the cost is the size of the rewrite, not a gap.
-- A CDC delete closes the person's Type 2 row and leaves its columns as they were; only the
-  erasure job blanks them, so a deleted user is not the same as an erased one. Deleting an
+- A CDC delete closes the person's Type 2 row and leaves its columns as they were: the delete
+  record carries only the key, so the e-mail and name stay on the row until the erasure job
+  removes it. A deleted user is not the same as an erased one.
+- The erasure job and its proof ran end to end in the CDC lab, on a product database with a
+  streaming replica ([15. One field, end to end](../docs/15-one-field-end-to-end.md)): no row
+  holding three erased users' e-mail or name, or keyed to them, was left in `raw` or staging.
+  A row-level delete is not enough for the files, though. DuckDB kept every byte of deleted
+  rows through `DELETE`, `CHECKPOINT` and `VACUUM`, so the job copies `raw` into a new file
+  and swaps it in; the lab's 4.1 GB took 10 s. The platform's table formats have the same
+  property and the same answer: the purge and retention steps above.
+- The product database is outside this job. Each erased user's address was still in a
+  write-ahead-log file on the primary and on the replica after the erasure, and its backups
+  hold it until they expire. Product engineering, the data owner of those tables, covers
+  them with the product's own deletion. Deleting an
   account in the product leaves its events behind (nothing ties `events` to `accounts`), so
   an erasure keyed by account must reach `events` too.
 - On Databricks, a `DELETE` alone erases nothing: with deletion vectors it rewrites no file,
@@ -94,4 +108,7 @@ documented, not measured.
 - **8 files** rewritten by deleting one user's rows from a UniForm table, which refuses deletion vectors; time travel still returned all 100 rows until the retention passed. Databricks SQL 2026.39 on Free Edition: a Delta table with delta.enableIcebergCompatV2 and Iceberg as a universal format; creating it with deletion vectors failed with DELTA_ICEBERG_COMPAT_VIOLATION.DELETION_VECTORS_SHOULD_BE_DISABLED; DELETE removed 8 files and added 1; time travel refused only after a 1-hour retention and VACUUM. Source: [data-platform-architecture/results/poc-databricks.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/poc-databricks.json)
 - **3,060 of 3,060** updates that changed only users.last_seen_at that still arrived in raw, each carrying email and full_name; the column list keeps the column out, not the change. The publication lists users' columns without last_seen_at; 0 of 31,937,655 change records carried last_seen_at, but an update sends every published column whichever one changed. Staging opens a version only when a published column changes, so the copies stop at raw. Source: [data-platform-architecture/results/cdc-stage1.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-stage1.json)
 - **100 of 100** rows of an erased user still returned by Snowflake Time Travel after DELETE; refused once the table's retention was set to 0, after which a permanent table keeps 7 days of Fail-safe. Snowflake Enterprise 10.42: a permanent and a transient table with 1-day retention, DELETE of one user's 100 rows, BEFORE the delete returned all 100; with DATA_RETENTION_TIME_IN_DAYS = 0 Time Travel answered 000707; the storage metrics then held 10,240 bytes in Fail-safe for the permanent table and none for the transient one; that Fail-safe ends after 7 days is documented, not measured. Source: [data-platform-architecture/results/poc-snowflake.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/poc-snowflake.json)
+- **0 rows** left in raw and staging holding the e-mail address or name of 3 erased users, or keyed to them, after the product deleted them and the erasure job ran; before it, each had 2 such rows in raw, 3 in staging and 3 keyed rows in raw. The CDC lab's erasure drill: the product deletes 3 users on a Postgres 17 primary with a streaming replica, capture carries the deletes into raw, then cdc.erase deletes by user_id and by the exact e-mail and name in raw, rebuilds staging and runs the proof over every column of every table in raw.duckdb and staging.duckdb. The erasure took 63 s, about 5.4 s per user in raw and 46 s to rebuild staging; the proof's own records hold keys only. The ticket files that name the users are removed after the proof. Source: [data-platform-architecture/results/cdc-erasure.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-erasure.json)
+- **6 → 0** copies of 3 deleted rows' values still in a DuckDB file after DELETE, CHECKPOINT and VACUUM, and after copying the database into a new file; so the erasure job rewrites raw.duckdb, which took 10.2 s at 4.1 GB with every table's row count equal. DuckDB 2.0.1, a 10,000-row table with compression forced off, so a byte scan can find the values; a reference value in a row that stays was found twice at every step. With default compression the deleted value was found once until the copy, and 0 after it, so a 0 in the compressed raw.duckdb proves nothing on its own: the row-level proof carries that. The rewrite: ATTACH a new file, COPY FROM DATABASE, compare row counts, swap it in with os.replace. Source: [data-platform-architecture/results/cdc-erasure.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-erasure.json)
+- **3 of 3** erased users whose e-mail address was still in a write-ahead-log file of the product database, on the primary and on the replica, after the erasure; nothing the platform runs reaches it. The same drill: a byte scan of every pg_wal segment on both servers before and after the erasure and the raw rewrite. A segment loses the bytes only when later writes reuse it, which was not measured on the product database. The users table itself held no row for them, and the heap file scan found none of their addresses even before VACUUM, against 1 for a live control user, so the drill does not show how long a deleted row's bytes stay in the table's file. Source: [data-platform-architecture/results/cdc-erasure.json](https://github.com/technobasant/data-platform-architecture/blob/main/results/cdc-erasure.json)
 <!-- evidence:end -->

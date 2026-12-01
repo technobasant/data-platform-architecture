@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-30T15:56:58.191025+00:00",
+ "generated": "2026-12-01T07:16:37.398024+00:00",
  "quick_rehearsal": false,
  "versions": {
   "postgres_server": "17.11 (Debian 17.11-1.pgdg12+2)",
@@ -12,15 +12,15 @@
  },
  "setup": {
   "fresh_for_c6_c7": {
-   "load_seconds": 77.0,
-   "capture_seconds_to_streaming": 52.3,
-   "ended": "2026-11-30T15:18:16.146737+00:00"
+   "load_seconds": 84.9,
+   "capture_seconds_to_streaming": 56.3,
+   "ended": "2026-12-01T06:57:33.938947+00:00"
   },
   "reloaded_for_c8_c11": {
-   "load_seconds": 77.6,
-   "capture_seconds_to_streaming": 55.2,
+   "load_seconds": 63.0,
+   "capture_seconds_to_streaming": 54.3,
    "replica": {
-    "seconds": 15.5,
+    "seconds": 15.8,
     "database_size": "5003 MB",
     "hot_standby_feedback": "on",
     "walsender_state": [
@@ -40,7 +40,7 @@
     "bytes": 323823,
     "seconds": 0.1
    },
-   "ended": "2026-11-30T15:51:24.213487+00:00"
+   "ended": "2026-12-01T07:11:23.537254+00:00"
   }
  },
  "criteria": [
@@ -51,18 +51,18 @@
    "measured": {
     "accounts": {
      "column_added": "tier text, nullable",
-     "ddl_commit_ts": "2026-11-30 15:19:38.689730+00:00",
+     "ddl_commit_ts": "2026-12-01 06:57:48.971990+00:00",
      "rows_updated_after": 50,
      "rows_in_raw_carrying_the_column": 50,
      "decisions": [
       {
        "verdict": "accept",
        "breaking": false,
-       "seen_at": "2026-11-30 15:19:40.731065+00:00",
-       "decided_at": "2026-11-30 15:19:41.368239+00:00",
-       "first_dml_commit_ts": "2026-11-30 15:19:40.729550+00:00",
-       "first_dml_commit_lsn": 7481928456,
-       "check_seconds": 0.6,
+       "seen_at": "2026-12-01 06:57:51.011264+00:00",
+       "decided_at": "2026-12-01 06:57:51.732743+00:00",
+       "first_dml_commit_ts": "2026-12-01 06:57:51.009472+00:00",
+       "first_dml_commit_lsn": 7481973856,
+       "check_seconds": 0.69,
        "detail": {
         "exit_code": 0,
         "breaking_changes": [],
@@ -71,11 +71,11 @@
        }
       }
      ],
-     "ddl_to_first_dml_s": 2.04
+     "ddl_to_first_dml_s": 2.037
     },
     "users_finding": {
      "column_added": "nickname text, nullable",
-     "ddl_commit_ts": "2026-11-30 15:19:40.738853+00:00",
+     "ddl_commit_ts": "2026-12-01 06:57:51.020441+00:00",
      "users_updated_after": 20,
      "change_records_in_raw_for_that_transaction": 20,
      "raw_rows_with_the_column": 0,
@@ -83,11 +83,11 @@
       {
        "verdict": "accept",
        "breaking": false,
-       "seen_at": "2026-11-30 15:19:24.396899+00:00",
-       "decided_at": "2026-11-30 15:19:24.883442+00:00",
-       "first_dml_commit_ts": "2026-11-30 15:19:24.155743+00:00",
-       "first_dml_commit_lsn": 7479976248,
-       "check_seconds": 0.47,
+       "seen_at": "2026-12-01 06:57:34.646139+00:00",
+       "decided_at": "2026-12-01 06:57:35.143010+00:00",
+       "first_dml_commit_ts": "2026-12-01 06:57:34.590635+00:00",
+       "first_dml_commit_lsn": 7479979048,
+       "check_seconds": 0.49,
        "detail": {
         "exit_code": 0,
         "breaking_changes": [],
@@ -101,7 +101,7 @@
     },
     "staging": {
      "quarantine": {},
-     "build_seconds": 6.3,
+     "build_seconds": 5.3,
      "state_equal_to_source": true,
      "tables": {
       "accounts": {
@@ -140,19 +140,19 @@
    "threshold": "the contract check reports it as breaking before `staging` reads it; `users` stops in quarantine, the other tables keep running; 0 rows loaded under the wrong mapping",
    "measured": {
     "timeline": {
-     "ddl_commit_ts": "2026-11-30 15:21:59.935117+00:00",
-     "first_dml_commit_ts": "2026-11-30 15:22:00.427603+00:00",
-     "seen_by_capture_at": "2026-11-30 15:22:00.429692+00:00",
-     "decision_at": "2026-11-30 15:22:01.055525+00:00",
-     "staging_build_started_at": "2026-11-30T15:23:47.057103+00:00",
-     "ddl_to_first_dml_s": 0.492,
-     "first_dml_to_decision_s": 0.628,
+     "ddl_commit_ts": "2026-12-01 07:00:08.450621+00:00",
+     "first_dml_commit_ts": "2026-12-01 07:00:08.925390+00:00",
+     "seen_by_capture_at": "2026-12-01 07:00:08.926721+00:00",
+     "decision_at": "2026-12-01 07:00:09.528876+00:00",
+     "staging_build_started_at": "2026-12-01T07:01:55.565518+00:00",
+     "ddl_to_first_dml_s": 0.475,
+     "first_dml_to_decision_s": 0.603,
      "decision_before_staging_read_users": true
     },
     "decision": {
      "verdict": "quarantine",
      "breaking": true,
-     "check_seconds": 0.6,
+     "check_seconds": 0.59,
      "breaking_changes": [
       "Removed schema.users.properties.email: Removed property email"
      ],
@@ -160,8 +160,8 @@
     },
     "quarantine": {
      "users": {
-      "from_lsn": 7492262016,
-      "decided_at": "2026-11-30 15:22:01.055525+00:00",
+      "from_lsn": 7492583632,
+      "decided_at": "2026-12-01 07:00:09.528876+00:00",
       "rows_held_back": 231
      }
     },
@@ -203,7 +203,7 @@
      "plan_changes_after_the_rename": 10
     },
     "drained_after_s": 1.5,
-    "build_seconds": 5.8,
+    "build_seconds": 6.0,
     "schema_restored": "users.email_address renamed back to email"
    },
    "pass": true,
@@ -244,15 +244,15 @@
        }
       },
       "equal": true,
-      "seconds": 0.59
+      "seconds": 0.64
      },
      "events_per_day": {
       "window": [
-       "2026-09-02",
-       "2026-11-30"
+       "2026-09-03",
+       "2026-12-01"
       ],
-      "days_compared": 29,
-      "days_equal": 29,
+      "days_compared": 28,
+      "days_equal": 28,
       "mismatched": [],
       "mismatched_count": 0,
       "purged_days": [
@@ -262,7 +262,7 @@
        }
       ],
       "equal": true,
-      "seconds": 9.28
+      "seconds": 9.49
      },
      "invoices": {
       "export": {
@@ -276,9 +276,9 @@
       "grand_total_source": "11703257.00",
       "grand_total_staging": "11703257.00",
       "equal": true,
-      "seconds": 0.24
+      "seconds": 0.2
      },
-     "seconds": 10.13,
+     "seconds": 10.35,
      "all_green": true
     },
     "workload": {
@@ -297,7 +297,7 @@
        "rows_that_day_before": 350000,
        "rows_deleted": 350000,
        "xid": 877,
-       "commit_ts": "2026-11-30T15:36:15.410925+00:00"
+       "commit_ts": "2026-12-01T07:04:23.163197+00:00"
       }
      },
      "purge": {
@@ -305,7 +305,7 @@
       "rows_that_day_before": 350000,
       "rows_deleted": 350000,
       "xid": 877,
-      "commit_ts": "2026-11-30T15:36:15.410925+00:00"
+      "commit_ts": "2026-12-01T07:04:23.163197+00:00"
      }
     },
     "negative_controls": {
@@ -334,7 +334,7 @@
       "invoices_equal": true,
       "events_per_day_mismatched": [
        {
-        "day": "2026-11-30",
+        "day": "2026-12-01",
         "source": 1081,
         "staging": 1080
        }
@@ -343,8 +343,8 @@
      },
      "after_rollback_green": true
     },
-    "drained_after_s": 2.5,
-    "staging_build_seconds": 5.8,
+    "drained_after_s": 2.0,
+    "staging_build_seconds": 4.9,
     "staging": {
      "quarantine": {}
     }
@@ -357,21 +357,21 @@
    "what": "Cutover of one reader: drain, final reconciliation, switch",
    "threshold": "15 minutes or less from the decision to switch to the reader answering from the new side, with every check green",
    "measured": {
-    "decision_at": "2026-11-30 15:38:51.277127+00:00",
-    "as_of": "2026-11-30 15:38:10.772992+00:00",
+    "decision_at": "2026-12-01 07:06:57.668313+00:00",
+    "as_of": "2026-12-01 07:06:17.673079+00:00",
     "steps_seconds": {
-     "drain": 1.8,
+     "drain": 0.5,
      "stop_capture": 0.5,
-     "build_staging": 7.2,
-     "reconcile_suite": 10.1,
-     "compare_three_reports": 7.4,
+     "build_staging": 6.1,
+     "reconcile_suite": 8.6,
+     "compare_three_reports": 7.1,
      "flip_and_first_report": 0.1
     },
-    "total_seconds": 27.1,
+    "total_seconds": 22.8,
     "limit_seconds": 900,
-    "drain_target_lsn": "1/C31410F8",
+    "drain_target_lsn": "1/C31409B0",
     "suite": {
-     "as_of": "2026-11-30T15:38:10.772992+00:00",
+     "as_of": "2026-12-01T07:06:17.673079+00:00",
      "rows": {
       "tables": {
        "users": {
@@ -397,15 +397,15 @@
        }
       },
       "equal": true,
-      "seconds": 0.74
+      "seconds": 0.61
      },
      "events_per_day": {
       "window": [
-       "2026-09-02",
-       "2026-11-30"
+       "2026-09-03",
+       "2026-12-01"
       ],
-      "days_compared": 29,
-      "days_equal": 29,
+      "days_compared": 28,
+      "days_equal": 28,
       "mismatched": [],
       "mismatched_count": 0,
       "purged_days": [
@@ -415,13 +415,13 @@
        }
       ],
       "equal": true,
-      "seconds": 9.19
+      "seconds": 7.84
      },
      "invoices": {
       "export": {
        "rows": 70493,
        "bytes": 323848,
-       "seconds": 0.1
+       "seconds": 0.0
       },
       "months_compared": 24,
       "mismatched": [],
@@ -429,38 +429,38 @@
       "grand_total_source": "11703257.00",
       "grand_total_staging": "11703257.00",
       "equal": true,
-      "seconds": 0.13
+      "seconds": 0.08
      },
-     "seconds": 10.07,
+     "seconds": 8.56,
      "all_green": true
     },
     "reports_equal_replica_vs_platform": true,
     "digests": {
      "replica_before": {
-      "events_per_day_per_plan": "1d1abbcf3928668c1a7b212d7d663626",
+      "events_per_day_per_plan": "8ea63409eda9190fa961c26644a35d35",
       "active_users_per_account": "8dd7c964bd1cf1ec8d3087309b377c47",
       "accounts_per_plan": "2ba3ede166760fd2342e26f34007b7ad"
      },
      "replica": {
-      "events_per_day_per_plan": "1d1abbcf3928668c1a7b212d7d663626",
+      "events_per_day_per_plan": "8ea63409eda9190fa961c26644a35d35",
       "active_users_per_account": "8dd7c964bd1cf1ec8d3087309b377c47",
       "accounts_per_plan": "2ba3ede166760fd2342e26f34007b7ad"
      },
      "platform": {
-      "events_per_day_per_plan": "1d1abbcf3928668c1a7b212d7d663626",
+      "events_per_day_per_plan": "8ea63409eda9190fa961c26644a35d35",
       "active_users_per_account": "8dd7c964bd1cf1ec8d3087309b377c47",
       "accounts_per_plan": "2ba3ede166760fd2342e26f34007b7ad"
      }
     },
     "report_seconds": {
      "replica": {
-      "events_per_day_per_plan": 3.89,
-      "active_users_per_account": 3.44,
+      "events_per_day_per_plan": 3.65,
+      "active_users_per_account": 3.21,
       "accounts_per_plan": 0.0
      },
      "platform": {
-      "events_per_day_per_plan": 0.04,
-      "active_users_per_account": 0.04,
+      "events_per_day_per_plan": 0.07,
+      "active_users_per_account": 0.07,
       "accounts_per_plan": 0.0
      }
     },
@@ -469,11 +469,11 @@
      "server": {
       "kind": "staging in DuckDB",
       "file": "staging.duckdb",
-      "file_modified": "2026-11-30T15:39:10.847852+00:00"
+      "file_modified": "2026-12-01T07:07:13.329206+00:00"
      },
      "digests_equal": true
     },
-    "writes_logged_during_cutover_window": 1046,
+    "writes_logged_during_cutover_window": 967,
     "staging": {
      "quarantine": {}
     }
@@ -486,30 +486,30 @@
    "what": "Rollback of the same reader",
    "threshold": "5 minutes or less to answer from the replica again, with the same answers as before the cutover",
    "measured": {
-    "seconds": 6.6,
+    "seconds": 5.8,
     "limit_seconds": 300,
     "first_report": {
      "answered_from": "replica",
      "server": {
       "kind": "physical standby",
       "port": 5432,
-      "replay_lsn": "1/C3162AB0"
+      "replay_lsn": "1/C315D0F0"
      }
     },
     "answers_identical_to_before_the_cutover": true,
     "digests": {
-     "events_per_day_per_plan": "1d1abbcf3928668c1a7b212d7d663626",
+     "events_per_day_per_plan": "8ea63409eda9190fa961c26644a35d35",
      "active_users_per_account": "8dd7c964bd1cf1ec8d3087309b377c47",
      "accounts_per_plan": "2ba3ede166760fd2342e26f34007b7ad"
     },
     "rows_per_report": {
-     "events_per_day_per_plan": 120,
+     "events_per_day_per_plan": 116,
      "active_users_per_account": 25,
      "accounts_per_plan": 4
     },
     "report_seconds": {
-     "events_per_day_per_plan": 3.27,
-     "active_users_per_account": 3.31,
+     "events_per_day_per_plan": 2.89,
+     "active_users_per_account": 2.93,
      "accounts_per_plan": 0.0
     }
    },
@@ -524,32 +524,33 @@
     "steps_seconds": {
      "stop_capture": 0.5,
      "drop_slot": 0.0,
-     "recreate_slot_and_resnapshot": 52.3,
+     "recreate_slot_and_resnapshot": 51.2,
      "stream_resumed_and_caught_up": 2.0,
      "stop_capture_again": 0.5,
-     "build_staging_with_reconcile": 45.3,
-     "reconcile_suite": 12.5
+     "build_staging_with_reconcile": 34.8,
+     "reconcile_suite": 10.9
     },
     "gap_seconds": 180.0,
-    "recovery_total_seconds": 112.8,
-    "gap_start": "2026-11-30 15:51:54.734966+00:00",
-    "gap_end": "2026-11-30 15:54:54.742865+00:00",
+    "recovery_total_seconds": 99.5,
+    "gap_start": "2026-12-01 07:11:54.067231+00:00",
+    "gap_end": "2026-12-01 07:14:54.095108+00:00",
     "catch_up_after_s": 2.0,
-    "staging_build_seconds": 45.3,
+    "staging_build_seconds": 34.8,
     "reconciled_snapshots": [
      {
       "table": "users",
-      "snapshot_lsn": 7576916616,
-      "snapshot_at": "2026-11-30 15:54:54.998696+00:00",
+      "snapshot_lsn": 7576964000,
+      "snapshot_at": "2026-12-01 07:14:54.640680+00:00",
       "rows_in_snapshot": 59970,
       "opened_new_row": 0,
-      "opened_new_version": 29,
-      "closed_missing_row": 30
+      "opened_new_version": 10,
+      "closed_missing_row": 30,
+      "updated_overwritten_columns_only": 19
      },
      {
       "table": "accounts",
-      "snapshot_lsn": 7576916616,
-      "snapshot_at": "2026-11-30 15:54:54.998696+00:00",
+      "snapshot_lsn": 7576964000,
+      "snapshot_at": "2026-12-01 07:14:54.640680+00:00",
       "rows_in_snapshot": 5999,
       "opened_new_row": 0,
       "opened_new_version": 20,
@@ -557,8 +558,8 @@
      },
      {
       "table": "plans",
-      "snapshot_lsn": 7576916616,
-      "snapshot_at": "2026-11-30 15:54:54.998696+00:00",
+      "snapshot_lsn": 7576964000,
+      "snapshot_at": "2026-12-01 07:14:54.640680+00:00",
       "rows_in_snapshot": 4,
       "opened_new_row": 0,
       "opened_new_version": 0,
@@ -588,22 +589,22 @@
         "content_equal": true
        },
        "events": {
-        "source": 31153153,
-        "staging": 31503153,
+        "source": 31153140,
+        "staging": 31503140,
         "purged_rows_in_staging": 350000,
         "equal": true
        }
       },
       "equal": true,
-      "seconds": 1.04
+      "seconds": 0.87
      },
      "events_per_day": {
       "window": [
-       "2026-09-02",
-       "2026-11-30"
+       "2026-09-03",
+       "2026-12-01"
       ],
-      "days_compared": 29,
-      "days_equal": 29,
+      "days_compared": 28,
+      "days_equal": 28,
       "mismatched": [],
       "mismatched_count": 0,
       "purged_days": [
@@ -613,7 +614,7 @@
        }
       ],
       "equal": true,
-      "seconds": 11.33
+      "seconds": 9.82
      },
      "invoices": {
       "export": {
@@ -627,9 +628,9 @@
       "grand_total_source": "11703257.00",
       "grand_total_staging": "11703257.00",
       "equal": true,
-      "seconds": 0.13
+      "seconds": 0.16
      },
-     "seconds": 12.55,
+     "seconds": 10.9,
      "all_green": true
     },
     "final_state": {
@@ -653,9 +654,9 @@
        "content_digest_equal": true
       },
       "events": {
-       "source": 31153153,
-       "staging": 31503153,
-       "expected_staging": 31503153,
+       "source": 31153140,
+       "staging": 31503140,
+       "expected_staging": 31503140,
        "equal": true
       }
      },
@@ -675,19 +676,19 @@
       "day": "2026-07-02",
       "rows_that_day_before": 350000,
       "rows_deleted": 350000,
-      "xid": 1664,
-      "commit_ts": "2026-11-30T15:52:25.086658+00:00"
+      "xid": 1665,
+      "commit_ts": "2026-12-01T07:12:24.386560+00:00"
      }
     },
     "findings": {
      "snapshot_log": [
       [
        "resnapshot_done",
-       "{\"consistent_point\": \"1/C39E9288\", \"rows\": 31218500, \"taken_at\": \"2026-11-30T15:54:54.998696+00:00\"}"
+       "{\"consistent_point\": \"1/C39F4BA0\", \"rows\": 31218505, \"taken_at\": \"2026-12-01T07:14:54.640680+00:00\"}"
       ],
       [
        "snapshot_done",
-       "{\"consistent_point\": \"1/BDD60D78\", \"rows\": 31566004, \"taken_at\": \"2026-11-30T15:50:13.947297+00:00\"}"
+       "{\"consistent_point\": \"1/BDD60B10\", \"rows\": 31566004, \"taken_at\": \"2026-12-01T07:10:13.853620+00:00\"}"
       ]
      ],
      "accounts_changed_twice_in_gap": 10,
@@ -705,8 +706,8 @@
       1
      ],
      "users_changed_twice_in_gap": 10,
-     "users_whose_first_full_name_never_appeared": 10,
-     "first_full_name_rows_in_staging": 0,
+     "users_whose_intermediate_role_never_appeared": 10,
+     "intermediate_role_rows_in_staging": 0,
      "versions_in_staging_per_user_changed_twice": [
       1,
       1,
@@ -721,15 +722,15 @@
      ],
      "gap_delete_close_seconds_after_real_commit": {
       "n": 30,
-      "min": 150.1,
-      "median": 150.2,
-      "max": 150.2
+      "min": 150.5,
+      "median": 150.5,
+      "max": 150.5
      },
      "gap_delete_distinct_close_timestamps": 1,
      "gap_delete_close_timestamp": [
-      "2026-11-30 15:54:54.998696+00:00"
+      "2026-12-01 07:14:54.640680+00:00"
      ],
-     "gap_deleted_account_closed_at": "2026-11-30 15:54:54.998696+00:00"
+     "gap_deleted_account_closed_at": "2026-12-01 07:14:54.640680+00:00"
     }
    },
    "pass": true,

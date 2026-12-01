@@ -1,0 +1,3523 @@
+{
+ "ran_at": "2026-12-01T07:23:44.848619+00:00",
+ "versions": {
+  "duckdb": "2.0.1",
+  "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+  "python": "3.13.15"
+ },
+ "people": [
+  "user A",
+  "user B",
+  "user C"
+ ],
+ "identifiers_per_user": {
+  "user A": {
+   "emails": 1,
+   "full_names": 2
+  },
+  "user B": {
+   "emails": 1,
+   "full_names": 2
+  },
+  "user C": {
+   "emails": 1,
+   "full_names": 2
+  }
+ },
+ "distinct_names_in_raw_before": {
+  "user A": 2,
+  "user B": 2,
+  "user C": 2
+ },
+ "stg_users_before_the_product_deletes": {
+  "distinct_full_names_per_user": {
+   "user A": 1,
+   "user B": 1,
+   "user C": 1
+  },
+  "versions_per_user": {
+   "user A": 1,
+   "user B": 1,
+   "user C": 1
+  }
+ },
+ "stale_request_files_removed_at_start": 0,
+ "seconds": {
+  "stack_up": 1.1,
+  "duckdb_byte_control": 0.1,
+  "staging_build_before": 54.7,
+  "product_deletes": 0.1,
+  "capture_start": 2.0,
+  "capture_drain": 1.5,
+  "capture_stop": 0.5,
+  "staging_build_after_deletes": 58.3,
+  "proof_before": 52.1,
+  "erase": 62.6,
+  "proof_after": 55.0,
+  "proof_after_checkpoint": 58.6,
+  "raw_rewrite": 10.2,
+  "proof_after_rewrite": 46.4,
+  "postgres_heap_steps": 23.5
+ },
+ "erase": {
+  "users": {
+   "user A": {
+    "identifiers": {
+     "emails": 1,
+     "full_names": 2
+    },
+    "rows_deleted": {
+     "raw_changes": {
+      "by_key_users": 3,
+      "by_identifier": {}
+     }
+    },
+    "was_deleted_in_product": true,
+    "users_rows_of_other_user_ids_matched": 0
+   },
+   "user B": {
+    "identifiers": {
+     "emails": 1,
+     "full_names": 2
+    },
+    "rows_deleted": {
+     "raw_changes": {
+      "by_key_users": 3,
+      "by_identifier": {}
+     }
+    },
+    "was_deleted_in_product": true,
+    "users_rows_of_other_user_ids_matched": 0
+   },
+   "user C": {
+    "identifiers": {
+     "emails": 1,
+     "full_names": 2
+    },
+    "rows_deleted": {
+     "raw_changes": {
+      "by_key_users": 3,
+      "by_identifier": {}
+     }
+    },
+    "was_deleted_in_product": true,
+    "users_rows_of_other_user_ids_matched": 0
+   }
+  },
+  "raw_delete_seconds_per_user": {
+   "user A": 5.5,
+   "user B": 5.3,
+   "user C": 5.5
+  },
+  "raw_rewrite": null,
+  "staging_rebuild_seconds": 46.2,
+  "staging": {
+   "streamed_rows_in_raw": 1136,
+   "streamed_rows_after_dedup": 1136
+  },
+  "seconds": 62.6
+ },
+ "proof_passed": true,
+ "raw_duckdb_bytes_per_person": {
+  "user A": {
+   "as_found": 0,
+   "after_erase_deletes": 0,
+   "after_checkpoint_and_vacuum": 0,
+   "after_rewrite": 0
+  },
+  "user B": {
+   "as_found": 0,
+   "after_erase_deletes": 0,
+   "after_checkpoint_and_vacuum": 0,
+   "after_rewrite": 0
+  },
+  "user C": {
+   "as_found": 0,
+   "after_erase_deletes": 0,
+   "after_checkpoint_and_vacuum": 0,
+   "after_rewrite": 0
+  }
+ },
+ "raw_duckdb_bytes_note": "occurrences in the file; raw.duckdb is compressed, so a 0 has no positive control",
+ "raw_rewrite": {
+  "seconds": 10.2,
+  "bytes_before": 4078972928,
+  "bytes_after": 4064292864,
+  "tables_row_counts_equal": 6,
+  "old_wal_files_removed": 0,
+  "files_left_beside_raw": 0
+ },
+ "request_files_left": 0,
+ "before": {
+  "user A": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 2,
+    "staging.duckdb": 3
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 3,
+    "staging.duckdb": 5
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 2,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  },
+  "user B": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 2,
+    "staging.duckdb": 3
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 3,
+    "staging.duckdb": 5
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 3,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  },
+  "user C": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 2,
+    "staging.duckdb": 3
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 3,
+    "staging.duckdb": 5
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 3,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  }
+ },
+ "after": {
+  "user A": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 2,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  },
+  "user B": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 2,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  },
+  "user C": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 2,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  }
+ },
+ "after_checkpoint": {
+  "user A": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 3,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    },
+    "after_checkpoint": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  },
+  "user B": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 3,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    },
+    "after_checkpoint": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  },
+  "user C": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 3,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    },
+    "after_checkpoint": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  }
+ },
+ "after_rewrite": {
+  "user A": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 4,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  },
+  "user B": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 4,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  },
+  "user C": {
+   "duckdb_rows_holding_identifiers": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "duckdb_rows_keyed_to_user_id": {
+    "raw.duckdb": 0,
+    "staging.duckdb": 0
+   },
+   "erasure_records_keys_only_by_design": {
+    "raw.duckdb": 4,
+    "staging.duckdb": 0
+   },
+   "bytes": {
+    "as_found": {
+     "raw.duckdb": 0,
+     "staging.duckdb": 0,
+     "capture.log": 0,
+     "tmp/": 0
+    }
+   },
+   "request_files": 1,
+   "postgres": {
+    "primary": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    },
+    "replica": {
+     "users_rows_for_user_id": 0,
+     "pg_wal_files_holding_the_email": 1
+    }
+   }
+  }
+ },
+ "checkpoint_steps": {
+  "raw.duckdb": {
+   "checkpoint": "ok",
+   "vacuum": "accepted"
+  },
+  "staging.duckdb": {
+   "checkpoint": "ok",
+   "vacuum": "accepted"
+  }
+ },
+ "postgres_heap": {
+  "now": {
+   "replica_replay_wait_seconds": 0.1,
+   "primary": {
+    "user A": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user B": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user C": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "control_live_user": {
+     "heap_file": {
+      "email": 1,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    }
+   },
+   "replica": {
+    "user A": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user B": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user C": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "control_live_user": {
+     "heap_file": {
+      "email": 1,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    }
+   }
+  },
+  "after_vacuum_users": {
+   "replica_replay_wait_seconds": 0.1,
+   "primary": {
+    "user A": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user B": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user C": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "control_live_user": {
+     "heap_file": {
+      "email": 1,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    }
+   },
+   "replica": {
+    "user A": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user B": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user C": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "control_live_user": {
+     "heap_file": {
+      "email": 1,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    }
+   }
+  },
+  "after_vacuum_full_users": {
+   "replica_replay_wait_seconds": 0.1,
+   "primary": {
+    "user A": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user B": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user C": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "control_live_user": {
+     "heap_file": {
+      "email": 1,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    }
+   },
+   "replica": {
+    "user A": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user B": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "user C": {
+     "heap_file": {
+      "email": 0,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    },
+    "control_live_user": {
+     "heap_file": {
+      "email": 1,
+      "full_name": 0
+     },
+     "index_files": {
+      "email": 0,
+      "full_name": 0
+     }
+    }
+   }
+  }
+ },
+ "postgres_heap_cleared_by": {
+  "heap_file": "now",
+  "index_files": "now"
+ },
+ "duckdb_byte_control": {
+  "duckdb": "2.0.1",
+  "target_rows": 3,
+  "uncompressed": {
+   "force_compression_setting": "uncompressed",
+   "segment_compression": [
+    "Constant",
+    "Uncompressed"
+   ],
+   "rows": 10000,
+   "target_rows_deleted": 3,
+   "target_rows_left_in_table": 0,
+   "steps": {
+    "1_insert_checkpoint": {
+     "target_in_file": 6,
+     "target_in_wal": 0,
+     "reference_in_file": 2,
+     "file_bytes": 1585152
+    },
+    "2_delete_before_checkpoint": {
+     "target_in_file": 6,
+     "target_in_wal": 0,
+     "reference_in_file": 2,
+     "file_bytes": 1585152
+    },
+    "3_delete_checkpoint": {
+     "target_in_file": 6,
+     "target_in_wal": 0,
+     "reference_in_file": 2,
+     "file_bytes": 1585152
+    },
+    "4_vacuum_checkpoint": {
+     "target_in_file": 6,
+     "target_in_wal": 0,
+     "reference_in_file": 2,
+     "file_bytes": 1585152
+    },
+    "5_copy_to_new_file": {
+     "target_in_file": 0,
+     "target_in_wal": 0,
+     "reference_in_file": 2,
+     "file_bytes": 1585152
+    }
+   }
+  },
+  "default": {
+   "force_compression_setting": "auto",
+   "segment_compression": [
+    "BitPacking",
+    "Constant",
+    "DICT_FSST"
+   ],
+   "rows": 10000,
+   "target_rows_deleted": 3,
+   "target_rows_left_in_table": 0,
+   "steps": {
+    "1_insert_checkpoint": {
+     "target_in_file": 1,
+     "target_in_wal": 0,
+     "reference_in_file": 1,
+     "file_bytes": 798720
+    },
+    "2_delete_before_checkpoint": {
+     "target_in_file": 1,
+     "target_in_wal": 0,
+     "reference_in_file": 1,
+     "file_bytes": 798720
+    },
+    "3_delete_checkpoint": {
+     "target_in_file": 1,
+     "target_in_wal": 0,
+     "reference_in_file": 1,
+     "file_bytes": 798720
+    },
+    "4_vacuum_checkpoint": {
+     "target_in_file": 1,
+     "target_in_wal": 0,
+     "reference_in_file": 1,
+     "file_bytes": 798720
+    },
+    "5_copy_to_new_file": {
+     "target_in_file": 0,
+     "target_in_wal": 0,
+     "reference_in_file": 1,
+     "file_bytes": 798720
+    }
+   }
+  }
+ },
+ "what_clears_each_location": {
+  "duckdb_rows (raw.duckdb, staging.duckdb)": "cdc.erase: delete by key and by identifier in raw, then rebuild staging",
+  "raw.duckdb bytes": "cdc.erase.rewrite_raw: ATTACH a new file, COPY FROM DATABASE, DETACH, fsync, os.replace, once per erasure run. DELETE, CHECKPOINT and VACUUM leave the bytes (duckdb_byte_control); the rewrite drops them",
+  "staging.duckdb bytes": "the rebuild: cdc.erase deletes the file and builds it again from raw",
+  "capture.log": "nothing in the lab",
+  "scripted.json": "nothing in the lab: the workload driver's own record of what the product deleted",
+  "tmp/": "DuckDB removes its spill files when the query ends",
+  "request files": "the drill, after the proof (the ticket is the proof's input)",
+  "pg_wal (primary, replica)": "nothing in the lab; a segment loses the bytes only when later WAL writes reuse it (not measured)"
+ },
+ "proof_before": {
+  "checked_at": "2026-12-01T07:19:15.799625+00:00",
+  "duckdb_rows": {
+   "raw.duckdb": {
+    "tables_checked": 4,
+    "per_user": {
+     "user A": {
+      "tables": {
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 2,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 2
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 3
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {}
+     },
+     "user B": {
+      "tables": {
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 2,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 2
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 3
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {}
+     },
+     "user C": {
+      "tables": {
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 2,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 2
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 3
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {}
+     }
+    }
+   },
+   "staging.duckdb": {
+    "tables_checked": 10,
+    "per_user": {
+     "user A": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 2,
+        "columns": {
+         "op": 0,
+         "email": 2,
+         "full_name": 2,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 1,
+        "columns": {
+         "email": 1,
+         "full_name": 1,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 3,
+       "raw_unique (tbl = users)": 1,
+       "stg_users": 1
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 553
+      }
+     },
+     "user B": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 2,
+        "columns": {
+         "op": 0,
+         "email": 2,
+         "full_name": 2,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 1,
+        "columns": {
+         "email": 1,
+         "full_name": 1,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 3,
+       "raw_unique (tbl = users)": 1,
+       "stg_users": 1
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 550
+      }
+     },
+     "user C": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 2,
+        "columns": {
+         "op": 0,
+         "email": 2,
+         "full_name": 2,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 1,
+        "columns": {
+         "email": 1,
+         "full_name": 1,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 3,
+       "raw_unique (tbl = users)": 1,
+       "stg_users": 1
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 532
+      }
+     }
+    }
+   }
+  },
+  "bytes": {
+   "as_found": {
+    "raw.duckdb": {
+     "files": 1,
+     "bytes_in_files": 4078972928,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "staging.duckdb": {
+     "files": 1,
+     "bytes_in_files": 488124416,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 1,
+       "full_name#1": 1,
+       "total": 2
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 2,
+       "full_name#1": 1,
+       "total": 3
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 2,
+       "full_name#1": 1,
+       "total": 3
+      }
+     }
+    },
+    "capture.log": {
+     "files": 1,
+     "bytes_in_files": 2576,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "tmp/": {
+     "files": 0,
+     "bytes_in_files": 0,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    }
+   }
+  },
+  "request_files": {
+   "per_user": {
+    "user A": 1,
+    "user B": 1,
+    "user C": 1
+   },
+   "request_files_in_out": 3,
+   "note": "the ticket: read by this proof, deleted by the drill after it"
+  },
+  "postgres": {
+   "primary": {
+    "pg_wal_files": 256,
+    "per_user": {
+     "user A": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user B": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user C": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     }
+    }
+   },
+   "replica": {
+    "pg_wal_files": 6,
+    "per_user": {
+     "user A": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user B": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user C": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     }
+    }
+   }
+  },
+  "seconds": 52.1,
+  "audit": "row appended to raw.duckdb audit (subject = user A, B, ...)"
+ },
+ "proof_after": {
+  "checked_at": "2026-12-01T07:21:13.344253+00:00",
+  "duckdb_rows": {
+   "raw.duckdb": {
+    "tables_checked": 6,
+    "per_user": {
+     "user A": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 1,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     },
+     "user B": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 1,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     },
+     "user C": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 1,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     }
+    }
+   },
+   "staging.duckdb": {
+    "tables_checked": 10,
+    "per_user": {
+     "user A": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 553
+      }
+     },
+     "user B": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 550
+      }
+     },
+     "user C": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 532
+      }
+     }
+    }
+   }
+  },
+  "bytes": {
+   "as_found": {
+    "raw.duckdb": {
+     "files": 1,
+     "bytes_in_files": 4078972928,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "staging.duckdb": {
+     "files": 1,
+     "bytes_in_files": 480260096,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "capture.log": {
+     "files": 1,
+     "bytes_in_files": 2576,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "tmp/": {
+     "files": 0,
+     "bytes_in_files": 0,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    }
+   }
+  },
+  "request_files": {
+   "per_user": {
+    "user A": 1,
+    "user B": 1,
+    "user C": 1
+   },
+   "request_files_in_out": 3,
+   "note": "the ticket: read by this proof, deleted by the drill after it"
+  },
+  "postgres": {
+   "primary": {
+    "pg_wal_files": 256,
+    "per_user": {
+     "user A": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user B": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user C": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     }
+    }
+   },
+   "replica": {
+    "pg_wal_files": 6,
+    "per_user": {
+     "user A": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user B": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user C": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     }
+    }
+   }
+  },
+  "seconds": 55.0,
+  "audit": "row appended to raw.duckdb audit (subject = user A, B, ...)"
+ },
+ "proof_after_checkpoint": {
+  "checked_at": "2026-12-01T07:22:07.439353+00:00",
+  "duckdb_rows": {
+   "raw.duckdb": {
+    "tables_checked": 6,
+    "per_user": {
+     "user A": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 2,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     },
+     "user B": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 2,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     },
+     "user C": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 2,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     }
+    }
+   },
+   "staging.duckdb": {
+    "tables_checked": 10,
+    "per_user": {
+     "user A": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 553
+      }
+     },
+     "user B": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 550
+      }
+     },
+     "user C": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 532
+      }
+     }
+    }
+   }
+  },
+  "bytes": {
+   "as_found": {
+    "raw.duckdb": {
+     "files": 1,
+     "bytes_in_files": 4078972928,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "staging.duckdb": {
+     "files": 1,
+     "bytes_in_files": 480260096,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "capture.log": {
+     "files": 1,
+     "bytes_in_files": 2576,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "tmp/": {
+     "files": 0,
+     "bytes_in_files": 0,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    }
+   },
+   "after_checkpoint": {
+    "raw.duckdb": {
+     "files": 1,
+     "bytes_in_files": 4078972928,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "staging.duckdb": {
+     "files": 1,
+     "bytes_in_files": 480260096,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "capture.log": {
+     "files": 1,
+     "bytes_in_files": 2576,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "tmp/": {
+     "files": 0,
+     "bytes_in_files": 0,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    }
+   }
+  },
+  "request_files": {
+   "per_user": {
+    "user A": 1,
+    "user B": 1,
+    "user C": 1
+   },
+   "request_files_in_out": 3,
+   "note": "the ticket: read by this proof, deleted by the drill after it"
+  },
+  "checkpoint": {
+   "raw.duckdb": {
+    "checkpoint": "ok",
+    "vacuum": "accepted"
+   },
+   "staging.duckdb": {
+    "checkpoint": "ok",
+    "vacuum": "accepted"
+   }
+  },
+  "postgres": {
+   "primary": {
+    "pg_wal_files": 256,
+    "per_user": {
+     "user A": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user B": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user C": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     }
+    }
+   },
+   "replica": {
+    "pg_wal_files": 6,
+    "per_user": {
+     "user A": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user B": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user C": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     }
+    }
+   }
+  },
+  "seconds": 58.6,
+  "audit": "row appended to raw.duckdb audit (subject = user A, B, ...)"
+ },
+ "proof_after_rewrite": {
+  "checked_at": "2026-12-01T07:23:12.563433+00:00",
+  "duckdb_rows": {
+   "raw.duckdb": {
+    "tables_checked": 6,
+    "per_user": {
+     "user A": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 3,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     },
+     "user B": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 3,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     },
+     "user C": {
+      "tables": {
+       "audit": {
+        "rows_any_column": 0,
+        "columns": {
+         "subject": 0,
+         "counts": 0
+        }
+       },
+       "capture_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "event": 0,
+         "detail": 0
+        }
+       },
+       "capture_state": {
+        "rows_any_column": 0,
+        "columns": {
+         "k": 0,
+         "v": 0
+        }
+       },
+       "contract_decisions": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "signature": 0,
+         "columns": 0,
+         "verdict": 0,
+         "detail": 0
+        }
+       },
+       "erasure_log": {
+        "rows_any_column": 0,
+        "columns": {
+         "rows_deleted": 0,
+         "identifiers": 0
+        }
+       },
+       "raw_changes": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "raw_changes (tbl = users)": 0
+      },
+      "erasure_records": {
+       "audit": 3,
+       "erasure_log": 1
+      },
+      "facts_carrying_user_id": {}
+     }
+    }
+   },
+   "staging.duckdb": {
+    "tables_checked": 10,
+    "per_user": {
+     "user A": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 553
+      }
+     },
+     "user B": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 550
+      }
+     },
+     "user C": {
+      "tables": {
+       "ev_plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "plan_name": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0,
+         "h": 0
+        }
+       },
+       "ev_stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "op": 0,
+         "email": 0,
+         "full_name": 0,
+         "role": 0,
+         "h": 0
+        }
+       },
+       "plans_history": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "quarantine": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0
+        }
+       },
+       "raw_unique": {
+        "rows_any_column": 0,
+        "columns": {
+         "tbl": 0,
+         "op": 0,
+         "key": 0,
+         "row": 0
+        }
+       },
+       "stg_accounts": {
+        "rows_any_column": 0,
+        "columns": {
+         "account_name": 0,
+         "domain": 0,
+         "industry": 0,
+         "country": 0,
+         "status": 0
+        }
+       },
+       "stg_events": {
+        "rows_any_column": 0,
+        "columns": {
+         "event_type": 0,
+         "platform": 0
+        }
+       },
+       "stg_plans": {
+        "rows_any_column": 0,
+        "columns": {
+         "plan_name": 0
+        }
+       },
+       "stg_users": {
+        "rows_any_column": 0,
+        "columns": {
+         "email": 0,
+         "full_name": 0,
+         "role": 0
+        }
+       }
+      },
+      "keyed_rows": {
+       "ev_stg_users": 0,
+       "raw_unique (tbl = users)": 0,
+       "stg_users": 0
+      },
+      "erasure_records": {},
+      "facts_carrying_user_id": {
+       "stg_events": 532
+      }
+     }
+    }
+   }
+  },
+  "bytes": {
+   "as_found": {
+    "raw.duckdb": {
+     "files": 1,
+     "bytes_in_files": 4064292864,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "staging.duckdb": {
+     "files": 1,
+     "bytes_in_files": 480260096,
+     "positive_control": "no positive control: compressed",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "capture.log": {
+     "files": 1,
+     "bytes_in_files": 2576,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    },
+    "tmp/": {
+     "files": 0,
+     "bytes_in_files": 0,
+     "positive_control": "plain text",
+     "per_user": {
+      "user A": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user B": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      },
+      "user C": {
+       "email#0": 0,
+       "full_name#0": 0,
+       "full_name#1": 0,
+       "total": 0
+      }
+     }
+    }
+   }
+  },
+  "request_files": {
+   "per_user": {
+    "user A": 1,
+    "user B": 1,
+    "user C": 1
+   },
+   "request_files_in_out": 3,
+   "note": "the ticket: read by this proof, deleted by the drill after it"
+  },
+  "postgres": {
+   "primary": {
+    "pg_wal_files": 256,
+    "per_user": {
+     "user A": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user B": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user C": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     }
+    }
+   },
+   "replica": {
+    "pg_wal_files": 6,
+    "per_user": {
+     "user A": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user B": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     },
+     "user C": {
+      "users_rows_for_user_id": 0,
+      "pg_wal_files_holding_the_email": 1
+     }
+    }
+   }
+  },
+  "seconds": 46.4,
+  "audit": "row appended to raw.duckdb audit (subject = user A, B, ...)"
+ },
+ "total_seconds": 426.9
+}

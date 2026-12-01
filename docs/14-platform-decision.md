@@ -93,3 +93,7 @@ Databricks day at a one-minute auto-stop (Free Edition refuses to set it, add a 
 warehouse or delete the first); CDC from the primary on either platform; a deployment in the company's EU region (the
 Snowflake half ran in another AWS region, priced at EU rates); the Fail-safe week running
 out; the Q13 audit query.
+
+---
+
+[← 13. Quality attributes](13-quality-attributes.md) · [README](../README.md) · [15. One field, end to end →](15-one-field-end-to-end.md)

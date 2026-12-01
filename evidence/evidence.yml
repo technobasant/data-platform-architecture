@@ -459,24 +459,48 @@ cdc_rename_quarantine:
 
 cdc_reconcile_suite:
   value: "10 s"
-  label: "the whole reconciliation suite: rows per table, events per day for every day with events in the last 90 days (29 in the lab's data), invoice totals per month to the cent; one cent on one invoice and one missing event were both caught"
+  label: "the whole reconciliation suite: rows per table, events per day for every day with events in the last 90 days (28 in the lab's data), invoice totals per month to the cent; one cent on one invoice and one missing event were both caught"
   method: "staging against the source after 90 s of steady writes and the scripted deletes, plan changes and purge; invoice totals against a Parquet stand-in for the Stripe export, rewritten from the source before each run, so it tests the load path and exact decimals, not independence from the source; 24 of 24 months equal, 11,703,257.00 on both sides"
   repo: data-platform-architecture
   file: results/cdc-stage2.json
   check: {json: results/cdc-stage2.json, expr: 'format(d["criteria"][2]["measured"]["suite"]["seconds"], ".0f") + " s"'}
 
 cdc_cutover:
-  value: "27 s"
-  label: "cutover of one reader, from the decision to the first report answered by the platform, with every reconciliation check green; rolling it back to the replica took 6.6 s with the same answers as before"
-  method: "three reports over 90 days answered by the streaming replica and by staging up to an as-of time fixed 40.5 s before the decision while the product kept writing; rows, events per day and invoice totals compared up to that time, content not, since the source holds only its current state: drain 1.8 s, stop capture 0.5 s, build staging 7.2 s, reconciliation 10.1 s, compare the three reports 7.4 s, switch 0.1 s. Times the work around the switch; the waves' calendar estimates are not tested"
+  value: "23 s"
+  label: "cutover of one reader, from the decision to the first report answered by the platform, with every reconciliation check green; rolling it back to the replica took 5.8 s with the same answers as before"
+  method: "three reports over 90 days answered by the streaming replica and by staging up to an as-of time fixed 40.0 s before the decision while the product kept writing; rows, events per day and invoice totals compared up to that time, content not, since the source holds only its current state: drain 0.5 s, stop capture 0.5 s, build staging 6.1 s, reconciliation 8.6 s, compare the three reports 7.1 s, switch 0.1 s. Times the work around the switch; the waves' calendar estimates are not tested"
   repo: data-platform-architecture
   file: results/cdc-stage2.json
   check: {json: results/cdc-stage2.json, expr: 'format(d["criteria"][3]["measured"]["total_seconds"], ".0f") + " s"'}
 
 cdc_slot_loss:
-  value: "113 s"
-  label: "from recreating a lost slot to a green reconciliation: re-snapshot 31.2 million rows (52 s), resume, rebuild and reconcile; no row's current state lost and every event in the gap arrived, but none of the 20 intermediate versions made during a 3-minute gap appeared"
-  method: "slot dropped with capture stopped while the product kept writing; the gap's 2,160 events all arrived through the snapshot and every table matched the source, accounts, users and plans by content. The 10 accounts and 10 users changed twice in the gap kept only their last state, and the gap's 30 deletes closed at the snapshot's time, 150 s after they happened"
+  value: "100 s"
+  label: "from recreating a lost slot to a green reconciliation: re-snapshot 31.2 million rows (51 s), resume, rebuild and reconcile; no row's current state lost and every event in the gap arrived, but none of the 20 intermediate versions made during a 3-minute gap appeared"
+  method: "slot dropped with capture stopped while the product kept writing; the gap's 2,160 events all arrived through the snapshot and every table matched the source, accounts, users and plans by content. The 10 accounts and 10 users changed twice in the gap (plan and role) kept only their last state; 19 users whose snapshot row differed only in e-mail or name were updated in place, opening no version, and the gap's 30 deletes closed at the snapshot's time, 150 s after they happened"
   repo: data-platform-architecture
   file: results/cdc-stage2.json
   check: {json: results/cdc-stage2.json, expr: 'format(d["criteria"][5]["measured"]["recovery_total_seconds"], ".0f") + " s"'}
+
+cdc_erasure_rows:
+  value: "0 rows"
+  label: "left in raw and staging holding the e-mail address or name of 3 erased users, or keyed to them, after the product deleted them and the erasure job ran; before it, each had 2 such rows in raw, 3 in staging and 3 keyed rows in raw"
+  method: "the CDC lab's erasure drill: the product deletes 3 users on a Postgres 17 primary with a streaming replica, capture carries the deletes into raw, then cdc.erase deletes by user_id and by the exact e-mail and name in raw, rebuilds staging and runs the proof over every column of every table in raw.duckdb and staging.duckdb. The erasure took 63 s, about 5.4 s per user in raw and 46 s to rebuild staging; the proof's own records hold keys only. The ticket files that name the users are removed after the proof"
+  repo: data-platform-architecture
+  file: results/cdc-erasure.json
+  check: {json: results/cdc-erasure.json, expr: 'str(d["after_rewrite"]["user A"]["duckdb_rows_holding_identifiers"]["raw.duckdb"] + d["after_rewrite"]["user A"]["duckdb_rows_holding_identifiers"]["staging.duckdb"] + d["after_rewrite"]["user A"]["duckdb_rows_keyed_to_user_id"]["raw.duckdb"] + d["after_rewrite"]["user A"]["duckdb_rows_keyed_to_user_id"]["staging.duckdb"] + d["after_rewrite"]["user B"]["duckdb_rows_holding_identifiers"]["raw.duckdb"] + d["after_rewrite"]["user B"]["duckdb_rows_holding_identifiers"]["staging.duckdb"] + d["after_rewrite"]["user B"]["duckdb_rows_keyed_to_user_id"]["raw.duckdb"] + d["after_rewrite"]["user B"]["duckdb_rows_keyed_to_user_id"]["staging.duckdb"] + d["after_rewrite"]["user C"]["duckdb_rows_holding_identifiers"]["raw.duckdb"] + d["after_rewrite"]["user C"]["duckdb_rows_holding_identifiers"]["staging.duckdb"] + d["after_rewrite"]["user C"]["duckdb_rows_keyed_to_user_id"]["raw.duckdb"] + d["after_rewrite"]["user C"]["duckdb_rows_keyed_to_user_id"]["staging.duckdb"]) + " rows"'}
+
+cdc_erasure_rewrite:
+  value: "6 → 0"
+  label: "copies of 3 deleted rows' values still in a DuckDB file after DELETE, CHECKPOINT and VACUUM, and after copying the database into a new file; so the erasure job rewrites raw.duckdb, which took 10.2 s at 4.1 GB with every table's row count equal"
+  method: "DuckDB 2.0.1, a 10,000-row table with compression forced off, so a byte scan can find the values; a reference value in a row that stays was found twice at every step. With default compression the deleted value was found once until the copy, and 0 after it, so a 0 in the compressed raw.duckdb proves nothing on its own: the row-level proof carries that. The rewrite: ATTACH a new file, COPY FROM DATABASE, compare row counts, swap it in with os.replace"
+  repo: data-platform-architecture
+  file: results/cdc-erasure.json
+  check: {json: results/cdc-erasure.json, expr: 'str(d["duckdb_byte_control"]["uncompressed"]["steps"]["4_vacuum_checkpoint"]["target_in_file"]) + " → " + str(d["duckdb_byte_control"]["uncompressed"]["steps"]["5_copy_to_new_file"]["target_in_file"])'}
+
+cdc_erasure_wal:
+  value: "3 of 3"
+  label: "erased users whose e-mail address was still in a write-ahead-log file of the product database, on the primary and on the replica, after the erasure; nothing the platform runs reaches it"
+  method: "the same drill: a byte scan of every pg_wal segment on both servers before and after the erasure and the raw rewrite. A segment loses the bytes only when later writes reuse it, which was not measured on the product database. The users table itself held no row for them, and the heap file scan found none of their addresses even before VACUUM, against 1 for a live control user, so the drill does not show how long a deleted row's bytes stay in the table's file"
+  repo: data-platform-architecture
+  file: results/cdc-erasure.json
+  check: {json: results/cdc-erasure.json, expr: 'str(min(d["after_rewrite"]["user A"]["postgres"]["primary"]["pg_wal_files_holding_the_email"], d["after_rewrite"]["user A"]["postgres"]["replica"]["pg_wal_files_holding_the_email"], 1) + min(d["after_rewrite"]["user B"]["postgres"]["primary"]["pg_wal_files_holding_the_email"], d["after_rewrite"]["user B"]["postgres"]["replica"]["pg_wal_files_holding_the_email"], 1) + min(d["after_rewrite"]["user C"]["postgres"]["primary"]["pg_wal_files_holding_the_email"], d["after_rewrite"]["user C"]["postgres"]["replica"]["pg_wal_files_holding_the_email"], 1)) + " of 3"'}

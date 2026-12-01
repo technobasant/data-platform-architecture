@@ -21,10 +21,10 @@ brief's peak of 12 events a second.
 | C5 | Type 2 closed at commit time, personal columns kept | **pass**: 41 of 41. Finding: the product refuses a direct account delete (foreign key); the account's events stay behind it |
 | C6 | an added column non-breaking | **pass** on `accounts` (accepted in 0.6 s, reached raw). Finding: a column added to `users` never reaches raw, because `users` is published with a column list |
 | C7 | a rename breaking, quarantined | **pass**: decided 0.63 s after the first change; 231 changes held in `raw_changes` in `out/raw.duckdb`, with staging no longer applying `users` from the decision's log position, 0 loaded under the old mapping; other tables equal to the source |
-| C8 | reconciliation both sides | **pass**: rows, 29 days of events (every day with events in the window), 24 months of invoices to the cent; 10 s; both deliberate breaks caught |
-| C9 | cutover of one reader ≤ 15 min | **pass**: 27.1 s, reconciliation green up to a fixed time 40 s before the decision |
-| C10 | rollback ≤ 5 min | **pass**: 6.6 s, same answers as before the cutover |
-| C11 | slot lost, nothing lost | **pass**: no row's current state lost, every gap event arrived; 113 s from the new slot to a green suite (snapshot of 31.2 million rows 52 s). Finding: records changed twice in the gap keep only their last state (10 of 10), and gap deletes are dated at the snapshot |
+| C8 | reconciliation both sides | **pass**: rows, 28 days of events (every day with events in the window), 24 months of invoices to the cent; 10 s; both deliberate breaks caught |
+| C9 | cutover of one reader ≤ 15 min | **pass**: 22.8 s, reconciliation green up to a fixed time 40 s before the decision |
+| C10 | rollback ≤ 5 min | **pass**: 5.8 s, same answers as before the cutover |
+| C11 | slot lost, nothing lost | **pass**: no row's current state lost, every gap event arrived; 100 s from the new slot to a green suite (snapshot of 31.2 million rows 51 s). Finding: records changed twice in the gap keep only their last state (10 of 10 accounts, 10 of 10 users), and gap deletes are dated at the snapshot |
 | C12 | WAL retained by a stopped slot | measured: 3.65 MB a minute, about 98 hours to the 20% alert per 100 GiB free |
 
 Capture writes to `raw` once a second and confirms a position to the database every 5 s,

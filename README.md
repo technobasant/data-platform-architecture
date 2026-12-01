@@ -82,6 +82,7 @@ Detail, timing and exit criteria for each stage are in
 | 12 | [SOC 2 readiness](docs/12-soc2-readiness.md) | scope, the control matrix, and what an auditor asks |
 | 13 | [Quality attributes](docs/13-quality-attributes.md) | every quality attribute, where it is designed and what was measured; disaster recovery |
 | 14 | [The platform decision](docs/14-platform-decision.md) | Databricks or Snowflake on one page: parity, where they differ, the recommendation and when to choose differently |
+| 15 | [One field, end to end](docs/15-one-field-end-to-end.md) | A user's e-mail address from the product database to the assistant's answer: every copy, who reads it, how it is erased, what was measured, and the risk left |
 | | [Decisions](decisions) | 18 decision records with options, drivers and evidence |
 | | [Risks](docs/risks.md), [principles](docs/principles.md) | the register; the rules across decisions |
 

@@ -7,8 +7,11 @@ Reads `raw_changes` (capture must not be running: DuckDB allows one writer) and 
   stg_events    every insert, snapshot or streamed; the product's 90-day purge arrives as
                 deletes and is ignored on purpose (0002): the platform keeps its own history
   stg_users     Type 2 history (0007): one row per version with valid_from and valid_to taken
-  stg_accounts  from the commit time of the change; a delete closes the current row; personal
-                columns stay as they were, erasure is a separate job (0012)
+  stg_accounts  from the commit time of the change; a delete closes the current row. `email` and
+                `full_name` of stg_users open no version: they are overwritten in place (0017),
+                so every version of a user carries the values of the user's latest change, and
+                after a delete (it carries only the key) they stay as they were until the
+                erasure job (0012, cdc/erase.py)
   stg_plans     the current plan list (Type 1)
 
 Deduplication comes first: a change that raw holds twice (capture crashed between its write
@@ -59,6 +62,7 @@ EVENTS = {
     "platform": "VARCHAR", "event_at": "TIMESTAMPTZ", "received_at": "TIMESTAMPTZ",
 }  # fmt: skip
 PLANS = {"plan_id": "INTEGER", "plan_name": "VARCHAR", "monthly_price_usd": "DECIMAL(10,2)"}
+PERSONAL_USERS = ("email", "full_name")  # overwritten in place, never historized (docs/06, 0017)
 
 
 def field(col: str, typ: str) -> str:
@@ -69,9 +73,12 @@ def hashed(tracked: list[str]) -> str:
     return ", ".join(f"coalesce(cast({c} as varchar), '')" for c in tracked)
 
 
-def events_for(con, name: str, table: str, key: str, attrs: dict, tracked: list[str]) -> list[dict]:
+def events_for(
+    con, name: str, table: str, key: str, attrs: dict, tracked: list[str], overwritten: tuple = ()
+) -> list[dict]:
     """Table `ev_<name>`: every change to the table, then the reconciliation of each 'R' snapshot.
-    Returns what each reconciliation did."""
+    Returns what each reconciliation did. A snapshot row that differs only in an overwritten
+    column still adds an event (it carries the new value; no version opens, `h` is unchanged)."""
     select_attrs = ", ".join(field(c, t) for c, t in attrs.items())
     con.execute(f"""
         create or replace table ev_{name} as
@@ -83,6 +90,10 @@ def events_for(con, name: str, table: str, key: str, attrs: dict, tracked: list[
         select *, md5(concat_ws('|', {hashed(tracked)})) as h from changes
     """)
     done = []
+    differs = ""
+    if overwritten:
+        mine, theirs = hashed([f"p.{c}" for c in overwritten]), hashed([f"s.{c}" for c in overwritten])
+        differs = f" or md5(concat_ws('|', {mine})) <> md5(concat_ws('|', {theirs}))"
     snaps = con.execute(
         "select distinct commit_lsn, commit_ts from raw_snap where tbl = ? order by 1", [table]
     ).fetchall()
@@ -105,7 +116,7 @@ def events_for(con, name: str, table: str, key: str, attrs: dict, tracked: list[
             select s.{key}, case when p.{key} is null or p.op = 'D' then 'I' else 'U' end,
                    {lsn}, 0, ?, {", ".join("s." + c for c in attrs)}, s.h
             from snap_rows s left join prior p on s.{key} = p.{key}
-            where p.{key} is null or p.op = 'D' or p.h <> s.h
+            where p.{key} is null or p.op = 'D' or p.h <> s.h{differs}
             union all
             select p.{key}, 'D', {lsn}, 0, ?, {", ".join("p." + c for c in attrs)}, p.h
             from prior p
@@ -113,17 +124,40 @@ def events_for(con, name: str, table: str, key: str, attrs: dict, tracked: list[
         """, [taken, taken])  # fmt: skip
         counts = dict(con.execute(f"select op, count(*) from ev_{name} where commit_lsn = {lsn} group by op")
                       .fetchall())  # fmt: skip
-        done.append({"table": table, "snapshot_lsn": lsn, "snapshot_at": str(taken),
-                     "rows_in_snapshot": con.execute("select count(*) from snap_rows").fetchone()[0],
-                     "opened_new_row": counts.get("I", 0), "opened_new_version": counts.get("U", 0),
-                     "closed_missing_row": counts.get("D", 0)})  # fmt: skip
+        record = {"table": table, "snapshot_lsn": lsn, "snapshot_at": str(taken),
+                  "rows_in_snapshot": con.execute("select count(*) from snap_rows").fetchone()[0],
+                  "opened_new_row": counts.get("I", 0), "opened_new_version": counts.get("U", 0),
+                  "closed_missing_row": counts.get("D", 0)}  # fmt: skip
+        if overwritten:  # an update that changed only overwritten columns opens no version
+            only = con.execute(f"""
+                select count(*) from ev_{name} e join prior p on e.{key} = p.{key}
+                where e.commit_lsn = {lsn} and e.op = 'U' and e.h = p.h
+            """).fetchone()[0]
+            record["opened_new_version"] -= only
+            record["updated_overwritten_columns_only"] = only
+        done.append(record)
     return done
 
 
-def build_type2(con, name: str, table: str, key: str, columns: dict, untracked: tuple = ()) -> list[dict]:
+def build_type2(
+    con, name: str, table: str, key: str, columns: dict, untracked: tuple = (), overwritten: tuple = ()
+) -> list[dict]:
+    """Table `<name>`: Type 2 versions of `table`. `untracked` columns open no version but each
+    version keeps its own value. `overwritten` columns (untracked as well) are set on every
+    version to the value of the key's latest change that carries one: a delete record carries
+    only the key, so after a delete they stay as they were."""
     attrs = {c: t for c, t in columns.items() if c != key}
+    untracked = tuple(untracked) + tuple(overwritten)
     tracked = [c for c in attrs if c not in untracked]
-    reconciled = events_for(con, name, table, key, attrs, tracked)
+    reconciled = events_for(con, name, table, key, attrs, tracked, tuple(overwritten))
+    shown = ", ".join(f"l.{c} as {c}" if c in overwritten else f"v.{c} as {c}" for c in attrs)
+    latest = join = ""
+    if overwritten:
+        latest = f""", latest as (
+            select {key}, {", ".join(overwritten)} from ev_{name} where op <> 'D'
+            qualify row_number() over (partition by {key} order by commit_lsn desc, seq_in_txn desc) = 1
+        )"""
+        join = f"left join latest l on v.{key} = l.{key}"
     con.execute(f"""
         create or replace table {name} as
         with marked as (
@@ -133,10 +167,10 @@ def build_type2(con, name: str, table: str, key: str, columns: dict, untracked: 
             select *, lead(commit_ts) over w as next_ts from marked
             where op = 'D' or prev_op is null or prev_op = 'D' or h <> prev_h
             window w as (partition by {key} order by commit_lsn, seq_in_txn)
-        )
-        select {key}, {", ".join(attrs)}, commit_ts as valid_from, next_ts as valid_to,
-               next_ts is null as is_current
-        from versions where op <> 'D'
+        ){latest}
+        select v.{key}, {shown}, v.commit_ts as valid_from, v.next_ts as valid_to,
+               v.next_ts is null as is_current
+        from versions v {join} where v.op <> 'D'
     """)
     return reconciled
 
@@ -186,7 +220,7 @@ def build(con, raw: str = "raw_changes") -> dict:
             f"select count(*) from {raw} where tbl = ? and commit_lsn >= ?", [tbl, held[tbl]["from_lsn"]]
         ).fetchone()[0]
 
-    reconciled = build_type2(con, "stg_users", "users", "user_id", USERS)
+    reconciled = build_type2(con, "stg_users", "users", "user_id", USERS, overwritten=PERSONAL_USERS)
     reconciled += build_type2(
         con, "stg_accounts", "accounts", "account_id", ACCOUNTS, untracked=("updated_at",)
     )
@@ -225,13 +259,23 @@ def build(con, raw: str = "raw_changes") -> dict:
     }
 
 
+def rebuild(raw_path: Path = RAW, staging_path: Path = STAGING) -> dict:
+    """Build `staging_path` from the file `raw_path`, from nothing: the old file and its WAL go first
+    (an erasure relies on that). Nothing may hold `raw_path` for writing. Returns what `build` did."""
+    staging_path.unlink(missing_ok=True)
+    Path(f"{staging_path}.wal").unlink(missing_ok=True)
+    con = duckdb.connect(str(staging_path))
+    try:
+        con.execute(f"attach '{raw_path}' as raw (read_only)")
+        con.execute(f"set temp_directory = '{OUT / 'tmp'}'")
+        return build(con, "raw.raw_changes")
+    finally:
+        con.close()
+
+
 def main() -> None:
-    argparse.ArgumentParser(description=__doc__.split("\n")[0]).parse_args()
-    STAGING.unlink(missing_ok=True)
-    con = duckdb.connect(str(STAGING))
-    con.execute(f"attach '{RAW}' as raw (read_only)")
-    con.execute(f"set temp_directory = '{OUT / 'tmp'}'")
-    print(json.dumps(build(con, "raw.raw_changes"), indent=2))
+    argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0]).parse_args()
+    print(json.dumps(rebuild(), indent=2))
 
 
 if __name__ == "__main__":

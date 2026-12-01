@@ -1,7 +1,9 @@
 """Stage 2 of the CDC lab, C6 to C11 (cdc/THRESHOLDS.md): schema changes, reconciliation, cutover, rollback, slot lost.
 
     uv run --group cdc python -m cdc.run2 fresh c6 c7        # schema changes against the contract
-    uv run --group cdc python -m cdc.run2 reload c8 c9 c11   # reconciliation, cutover and rollback, slot lost
+    uv run --group cdc python -m cdc.run2 reload c8 c9       # reconciliation, cutover and rollback
+    uv run --group cdc python -m cdc.run2 reload c11         # slot lost, on its own reload: the scripted
+                                                             # deletes pick the account C8 already deleted
     uv run --group cdc python -m cdc.run2 report             # results/cdc-stage2.json
 
 `fresh` loads the baseline data again and starts capture; `reload` does the same and also builds the
@@ -25,8 +27,12 @@ from cdc import run as base
 
 OUT, q, now = base.OUT, base.q, base.now
 RESULT = base.ROOT / "results" / "cdc-stage2.json"
-PHASES = ["fresh", "c6", "c7", "reload", "c8", "c9", "c11", "report"]
+PHASES = ["fresh", "c6", "c7", "reload", "c8", "c9", "reload", "c11", "report"]
 XID = workload.XID
+# `role` is historized in stg_users (the personal columns are overwritten, 0017). The seed holds three
+# values (baseline/load.sql: admin, member, viewer; no check constraint), so this step moves each user to
+# another value, and two steps in a row give three different values.
+ROTATE_ROLE = "case role when 'admin' then 'member' when 'member' then 'viewer' else 'admin' end"
 REPORT_DAYS = 90  # the window reaches back over the loaded events as well as the live ones
 
 
@@ -245,9 +251,8 @@ def phase_c7() -> None:
     plans = q(
         "update accounts set plan_id = plan_id % 4 + 1, updated_at = now() where account_id between 101 and 110 returning account_id, plan_id"
     )
-    held_xid = q(
-        f"update users set full_name = full_name || ' r' where user_id between 201 and 210 returning {XID}"
-    )[0][0]
+    held = q(f"update users set role = {ROTATE_ROLE} where user_id between 201 and 210 returning {XID}")
+    held_xid = held[0][0]
     proc.wait()
     drained = base.drain("c7")
     base.capture_stop()
@@ -498,18 +503,20 @@ def phase_c11() -> None:
     steps["drop_slot"] = secs(mark)
     gap_start = q("select clock_timestamp()")[0][0]
     gap_t = time.time()
-    # intermediate versions the snapshot cannot see: two changes to each of ten accounts and ten users
+    # intermediate versions the snapshot cannot see: two changes to each of ten accounts and ten users (plan, role)
     first_a = q(
         "update accounts set plan_id = plan_id % 4 + 1, updated_at = now() where account_id between 201 and 210 returning account_id, plan_id"
     )
     first_u = q(
-        "update users set full_name = 'gap A ' || user_id where user_id between 301 and 310 returning user_id"
+        f"update users set role = {ROTATE_ROLE} where user_id between 301 and 310 returning user_id, role"
     )
     time.sleep(10)
     second_a = q(
         "update accounts set plan_id = plan_id % 4 + 1, updated_at = now() where account_id between 201 and 210 returning account_id, plan_id"
     )
-    q("update users set full_name = 'gap B ' || user_id where user_id between 301 and 310")
+    second_u = q(
+        f"update users set role = {ROTATE_ROLE} where user_id between 301 and 310 returning user_id, role"
+    )
     time.sleep(20)
     done = workload.scripted(log)
     time.sleep(max(0, 180 - (time.time() - gap_t)))
@@ -554,7 +561,16 @@ def phase_c11() -> None:
         ).fetchone()[0]
         for r in first_u
     ]
-    seen_a_label = con.execute("select count(*) from stg_users where full_name like 'gap A %'").fetchone()[0]
+    inter_u = {int(r[0]): r[1] for r in first_u}
+    final_u = {int(r[0]): r[1] for r in second_u}
+    seen_u = {
+        u: con.execute(
+            "select count(*) from stg_users where user_id = ? and role = ? and valid_from > ?",
+            [u, inter_u[u], gap_start],
+        ).fetchone()[0]
+        for u in inter_u
+    }
+    lost_u = sum(1 for u in inter_u if seen_u[u] == 0 and inter_u[u] != final_u[u])
     deletes = [(u["user_id"], u["commit_ts"]) for u in done["users_deleted"]] + [
         (u["user_id"], done["account_deleted"]["commit_ts"])
         for u in done["account_deleted"]["users_deleted_with_it"]
@@ -606,8 +622,8 @@ def phase_c11() -> None:
             "accounts_whose_intermediate_plan_never_appeared": lost_a,
             "versions_in_staging_per_account_changed_twice": versions_a,
             "users_changed_twice_in_gap": len(first_u),
-            "users_whose_first_full_name_never_appeared": len(first_u) - min(seen_a_label, len(first_u)),
-            "first_full_name_rows_in_staging": seen_a_label,
+            "users_whose_intermediate_role_never_appeared": lost_u,
+            "intermediate_role_rows_in_staging": sum(seen_u.values()),
             "versions_in_staging_per_user_changed_twice": versions_u,
             "gap_delete_close_seconds_after_real_commit": {
                 "n": len(deltas),
