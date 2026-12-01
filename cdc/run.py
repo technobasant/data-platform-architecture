@@ -1,7 +1,8 @@
 """Run the CDC slice's stage 1 and write results/cdc-stage1.json (criteria C1-C5 and C12).
 
     uv run --group cdc python -m cdc.run                 # every phase, about 45 minutes
-    uv run --group cdc python -m cdc.run --quick         # the same, with short windows (rehearsal)
+    uv run --group cdc python -m cdc.run --quick         # the same, with short windows (rehearsal);
+                                                         # writes out/cdc-stage1-quick.json instead
     uv run --group cdc python -m cdc.run setup c1        # named phases only
 
 Phases, in order (each leaves what the next needs in out/):
@@ -43,6 +44,7 @@ RAW, STAGING, STATUS, PID = (
     OUT / "capture.pid",
 )
 RESULT = ROOT / "results" / "cdc-stage1.json"
+QUICK_RESULT = OUT / "cdc-stage1-quick.json"  # a rehearsal never overwrites the tracked result
 DSN = workload.DSN
 SLOT = "platform_slot"
 RATE = 12  # events a second: the brief's rate as baseline/ uses it (docs/02-current-state.md)
@@ -645,8 +647,9 @@ def phase_report(quick: bool) -> None:
                   "snapshot_rows": next(s["rows"] for s in snapshot if "consistent_point" in s)},
         "criteria": criteria,
     }  # fmt: skip
-    RESULT.parent.mkdir(exist_ok=True)
-    RESULT.write_text(json.dumps(result, indent=1, default=str) + "\n")
+    target = QUICK_RESULT if quick else RESULT
+    target.parent.mkdir(exist_ok=True)
+    target.write_text(json.dumps(result, indent=1, default=str) + "\n")
     print(json.dumps([{"id": c["id"], "pass": c["pass"]} for c in criteria]))
 
 

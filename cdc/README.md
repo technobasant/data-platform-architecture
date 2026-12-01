@@ -67,12 +67,12 @@ What these feed is in [0002](../decisions/0002-cdc-from-the-product-database.md)
 uv sync --group cdc
 docker compose -f cdc/compose.yml up -d --wait
 uv run --group cdc python -m cdc.run            # load, setup, c1, c2, c4c5, c12, report: about 30 minutes
-uv run --group cdc python -m cdc.run --quick    # the same with short windows, to rehearse
+uv run --group cdc python -m cdc.run --quick    # the same with short windows, to rehearse (writes out/cdc-stage1-quick.json)
 uv run --group cdc python -m cdc.run setup c1   # named phases only
 uv run --group cdc python -m cdc.run2 fresh c6 c7        # stage 2: schema changes against the contract
 uv run --group cdc python -m cdc.run2 reload c8 c9 c11   # reconciliation, cutover and rollback, slot lost
 uv run --group cdc python -m cdc.run2 report             # results/cdc-stage2.json
-docker compose -f cdc/compose.yml stop          # leave the stack stopped, not deleted
+docker compose -f cdc/compose.yml --profile replica stop   # leave the stack stopped, not deleted (replica included)
 ```
 
 `load` drops the stack's own volume and loads `baseline/` again (about a minute), so a run starts
@@ -83,6 +83,28 @@ from the same rows; the scripted operations run once per load. Everything a run 
 uv run --group cdc python -m cdc.capture        # stop with SIGTERM; SIGKILL is the crash test
 uv run --group cdc python -m cdc.staging        # needs capture stopped (DuckDB takes one writer)
 ```
+
+### Operating it by hand
+
+The steps the runs script, for when you drive the slice yourself:
+
+| To | Run | Notes |
+|---|---|---|
+| see capture's progress | read `cdc/out/capture.status.json` | `state` is `streaming` once the initial copy is done |
+| drain capture | `uv run --group cdc python -m cdc.workload marker` | prints `{"xid": N}`; capture has drained when N is in `recent_xids` in the status file. Do not wait for `pg_current_wal_lsn()`: on an idle primary the confirmed position never reaches it |
+| stop capture cleanly | Ctrl-C or SIGTERM | then build staging |
+| rebuild staging from raw | `uv run --group cdc python -m cdc.staging` | capture stopped first |
+| reconcile up to a fixed time | `uv run --group cdc python -m cdc.reconcile --as-of <ISO time>` | `"all_green": true` when every check is equal; without `--as-of`, stop the writes first |
+| start the replica | `docker compose -f cdc/compose.yml --profile replica up -d replica` | ready when `select pg_is_in_recovery()` is true on port 55443, about 20 s; check `pg_last_xact_replay_timestamp()` has passed your as-of time |
+| run the reports | `uv run --group cdc python -m cdc.reports run --as-of <ISO time> --days 7` | prints who answered and a digest per report; use the same `--days` on both sides |
+| switch the reader | `uv run --group cdc python -m cdc.reports set-reader platform` (or `replica`) | the whole switch is this one line in `cdc/out/reports.json` |
+| recover a lost slot | `uv run --group cdc python -m cdc.capture --resnapshot` | creates the slot again and copies every table; then drain, stop, rebuild staging and reconcile |
+| write the product's load | `uv run --group cdc python -m cdc.workload steady --seconds 1800` | 12 events a second |
+
+Not built: releasing a table that capture quarantined after a breaking change. The quarantine
+is rebuilt from `contract_decisions` in `out/raw.duckdb` each time staging is built, and the
+design leaves the release to the migration agreed with the producer
+([0013](../decisions/0013-contracts-at-the-producer.md)).
 
 ## Tests
 

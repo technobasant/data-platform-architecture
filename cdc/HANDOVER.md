@@ -53,8 +53,8 @@ When you stop for the day, leave the stack stopped, not deleted:
 docker compose -f cdc/compose.yml --profile replica stop
 ```
 
-The plain `stop` in the README leaves the replica running once you have started it. Never run
-`down -v` yourself: it deletes the database, and the `load` phase of a run does that already.
+Without `--profile replica`, `stop` leaves the replica running once you have started it. Never
+run `down -v` yourself: it deletes the database, and the `load` phase of a run does that already.
 
 ## Exercises
 
@@ -69,13 +69,12 @@ not the 30-minute run. Read [`README.md`](README.md#running-it) first.
 (C12 is a measurement, so it has no pass):
 
 ```bash
-uv run --group cdc python -c "import json; d = json.load(open('results/cdc-stage1.json')); print(d['quick_rehearsal'], [(c['id'], c['pass']) for c in d['criteria']])"
+uv run --group cdc python -c "import json; d = json.load(open('cdc/out/cdc-stage1-quick.json')); print(d['quick_rehearsal'], [(c['id'], c['pass']) for c in d['criteria']])"
 ```
 
-The run deletes and recreates the primary's database and empties `cdc/out/`. It also
-overwrites `results/cdc-stage1.json`, which git tracks and which holds the full run's numbers.
-When you have checked it, restore that file with `git checkout -- results/cdc-stage1.json`.
-Do not commit it.
+The run deletes and recreates the primary's database and empties `cdc/out/` before it starts.
+A quick run writes its result to `cdc/out/`, so `results/cdc-stage1.json`, the full run's
+numbers, stays as it is.
 
 **Time.** No limit set. The run itself takes about 9 minutes. Expected for the exercise: 15 to
 25 minutes with the set-up and first pulls.
@@ -353,14 +352,12 @@ recorded so a report over that window can say so.
   staging. The producer adds the new column, backfills, consumers move, the old column goes in a
   later version. Releasing the quarantined table is the migration the platform's owner approves.
   The shipped rename also means the producer's CI check did not stop it, which is worth raising.
-- What the docs do not say, and the facilitator should expect a question on: how a quarantined
-  table is released. The lab has no release step; the quarantine is rebuilt from
-  `contract_decisions` each time staging is built. Log the question, and do not invent one.
+- How a quarantined table is released is not built in the lab; [`README.md`](README.md#operating-it-by-hand)
+  says so. A good answer notices it and does not invent a release step.
 
 ### After the handover
 
 ```bash
-git checkout -- results/cdc-stage1.json          # if E1 left it changed
 docker compose -f cdc/compose.yml --profile replica stop
 ```
 
