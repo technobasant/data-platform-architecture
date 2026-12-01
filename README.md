@@ -83,6 +83,9 @@ Detail, timing and exit criteria for each stage are in
 | 13 | [Quality attributes](docs/13-quality-attributes.md) | every quality attribute, where it is designed and what was measured; disaster recovery |
 | 14 | [The platform decision](docs/14-platform-decision.md) | Databricks or Snowflake on one page: parity, where they differ, the recommendation and when to choose differently |
 | 15 | [One field, end to end](docs/15-one-field-end-to-end.md) | A user's e-mail address from the product database to the assistant's answer: every copy, who reads it, how it is erased, what was measured, and the risk left |
+| 16 | [The investment recommendation](docs/16-investment-recommendation.md) | one page for the CTO: the ask, what it buys, what is proven, how to back out, and the answer if the cost, the staffing or the residency changes |
+| 17 | [The first 90 days](docs/17-first-90-days.md) | from the decision: work, people, dependencies, run cost, rollback and a go-or-stop point every 30 days |
+| 18 | [The first assessment](docs/18-first-assessment.md) | the consulting version: a three-week assessment, what it takes in and hands over, how it is accepted, what it leaves out |
 | | [Decisions](decisions) | 18 decision records with options, drivers and evidence |
 | | [Risks](docs/risks.md), [principles](docs/principles.md) | the register; the rules across decisions |
 
