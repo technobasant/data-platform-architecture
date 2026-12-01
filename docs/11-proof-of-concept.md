@@ -4,7 +4,9 @@
 a two-week proof of concept on criteria fixed in advance. Every criterion has run on
 Databricks and on Snowflake; criteria 1 and 2 ran in
 [data-stack-lab](https://github.com/technobasant/data-stack-lab), the rest here. 0005 stays
-Proposed until the decision is written.
+Proposed until the decision is written. Its scoring rule is fixed in
+[0005](../decisions/0005-databricks-or-snowflake.md#scoring) before the last measurement, the
+Databricks day at a one-minute auto-stop.
 
 The Databricks half ran on Databricks Free Edition (Databricks SQL 2026.39, Unity Catalog, one
 serverless SQL warehouse of the smallest size, 2X-Small), by
