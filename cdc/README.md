@@ -5,6 +5,8 @@ a stand-in for the managed CDC service, the product's workload, the staging logi
 reconciliation suite, and the runs that write [`../results/cdc-stage1.json`](../results/cdc-stage1.json)
 (C1 to C5, C12) and [`../results/cdc-stage2.json`](../results/cdc-stage2.json) (C6 to C11).
 
+Taking this over? Start with [`HANDOVER.md`](HANDOVER.md) (six exercises) and keep [`HANDOVER-LOG.md`](HANDOVER-LOG.md) open beside it.
+
 ## Results
 
 Against the lab copy of the company's database (Postgres 17, 31.5 million events), at the
@@ -18,7 +20,7 @@ brief's peak of 12 events a second.
 | C4 | the 90-day purge ignored | **pass**: 350,000 deletes in raw, the day's count in staging unchanged |
 | C5 | Type 2 closed at commit time, personal columns kept | **pass**: 41 of 41. Finding: the product refuses a direct account delete (foreign key); the account's events stay behind it |
 | C6 | an added column non-breaking | **pass** on `accounts` (accepted in 0.6 s, reached raw). Finding: a column added to `users` never reaches raw, because `users` is published with a column list |
-| C7 | a rename breaking, quarantined | **pass**: decided 0.63 s after the first change; 231 changes held, 0 loaded under the old mapping; other tables equal to the source |
+| C7 | a rename breaking, quarantined | **pass**: decided 0.63 s after the first change; 231 changes held in `raw_changes` in `out/raw.duckdb`, with staging no longer applying `users` from the decision's log position, 0 loaded under the old mapping; other tables equal to the source |
 | C8 | reconciliation both sides | **pass**: rows, 29 days of events (every day with events in the window), 24 months of invoices to the cent; 10 s; both deliberate breaks caught |
 | C9 | cutover of one reader ≤ 15 min | **pass**: 27.1 s, reconciliation green up to a fixed time 40 s before the decision |
 | C10 | rollback ≤ 5 min | **pass**: 6.6 s, same answers as before the cutover |
@@ -65,12 +67,12 @@ What these feed is in [0002](../decisions/0002-cdc-from-the-product-database.md)
 uv sync --group cdc
 docker compose -f cdc/compose.yml up -d --wait
 uv run --group cdc python -m cdc.run            # load, setup, c1, c2, c4c5, c12, report: about 30 minutes
-uv run --group cdc python -m cdc.run --quick    # the same with short windows, to rehearse
+uv run --group cdc python -m cdc.run --quick    # the same with short windows, to rehearse (writes out/cdc-stage1-quick.json)
 uv run --group cdc python -m cdc.run setup c1   # named phases only
 uv run --group cdc python -m cdc.run2 fresh c6 c7        # stage 2: schema changes against the contract
 uv run --group cdc python -m cdc.run2 reload c8 c9 c11   # reconciliation, cutover and rollback, slot lost
 uv run --group cdc python -m cdc.run2 report             # results/cdc-stage2.json
-docker compose -f cdc/compose.yml stop          # leave the stack stopped, not deleted
+docker compose -f cdc/compose.yml --profile replica stop   # leave the stack stopped, not deleted (replica included)
 ```
 
 `load` drops the stack's own volume and loads `baseline/` again (about a minute), so a run starts
@@ -78,9 +80,32 @@ from the same rows; the scripted operations run once per load. Everything a run 
 `cdc/out/` (ignored by git). Capture and staging can also be run by hand:
 
 ```bash
-uv run --group cdc python -m cdc.capture        # stop with SIGTERM; SIGKILL is the crash test
+uv run --group cdc python -m cdc.capture        # stop with Ctrl-C or SIGTERM (table below); SIGKILL is the crash test
 uv run --group cdc python -m cdc.staging        # needs capture stopped (DuckDB takes one writer)
 ```
+
+### Operating it by hand
+
+The steps the runs script, for when you drive the slice yourself:
+
+| To | Run | Notes |
+|---|---|---|
+| start capture | `uv run --group cdc python -m cdc.capture` | in its own terminal, or in the background; it runs until stopped |
+| see capture's progress | read `cdc/out/capture.status.json` | `state` is `streaming` once the initial copy is done |
+| drain capture | `uv run --group cdc python -m cdc.workload marker` | prints `{"xid": N}`; capture has drained when N is in `recent_xids` in the status file. Do not wait for `pg_current_wal_lsn()`: on an idle primary the confirmed position never reaches it |
+| stop capture cleanly | Ctrl-C in its terminal, or `pkill -TERM -f "python -m cdc.capture"` | `uv run` starts two processes, uv and python; the signal reaches python either way. Capture flushes, confirms its position and prints `stopped`. Wait for it to exit before you build staging (DuckDB takes one writer) |
+| rebuild staging from raw | `uv run --group cdc python -m cdc.staging` | capture stopped first |
+| reconcile up to a fixed time | `uv run --group cdc python -m cdc.reconcile --as-of <ISO time>` | `"all_green": true` when every check is equal; without `--as-of`, stop the writes first. It writes `stg_invoices` into `out/staging.duckdb`, so that file's modified time is the reconcile's, not the staging build's |
+| start the replica | `docker compose -f cdc/compose.yml --profile replica up -d replica` | ready when `select pg_is_in_recovery()` is true on port 55443, about 20 s; check `pg_last_xact_replay_timestamp()` has passed your as-of time |
+| run the reports | `uv run --group cdc python -m cdc.reports run --as-of <ISO time> --days 7` | prints who answered and a digest per report; use the same `--days` on both sides |
+| switch the reader | `uv run --group cdc python -m cdc.reports set-reader platform` (or `replica`) | the whole switch is this one line in `cdc/out/reports.json` |
+| recover a lost slot | `uv run --group cdc python -m cdc.capture --resnapshot` | creates the slot again and copies every table. Then, in order: wait for `"state": "streaming"` in the status file; run `cdc.workload marker` and wait for its xid in `recent_xids` (the marker is itself one no-op write); stop capture; `cdc.staging`; `cdc.reconcile` |
+| write the product's load | `uv run --group cdc python -m cdc.workload steady --seconds 1800` | 12 events a second |
+
+Not built: releasing a table that capture quarantined after a breaking change. The quarantine
+is rebuilt from `contract_decisions` in `out/raw.duckdb` each time staging is built, and the
+design leaves the release to the migration agreed with the producer
+([0013](../decisions/0013-contracts-at-the-producer.md)).
 
 ## Tests
 

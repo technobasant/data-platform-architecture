@@ -32,7 +32,8 @@ Each source (the product tables captured by CDC, the event files, the Stripe exp
 contract in the [Open Data Contract Standard](https://bitol-io.github.io/open-data-contract-standard/):
 schema, keys, classification, delivery rules (immutable files, a manifest per file) and an
 owner. The producer's CI compares a change with the previous version; a breaking change
-fails until the platform's owner approves it with a migration. The contracts are in
+fails until the data owner approves it with a migration
+([RACI](../docs/07-security-and-governance.md#raci)). The contracts are in
 [`models/contracts/`](../models/contracts).
 
 ## Consequences
@@ -46,7 +47,7 @@ fails until the platform's owner approves it with a migration. The contracts are
   change that ships anyway stops that one table in quarantine, and the other tables keep
   loading. In the lab a rename was marked breaking 0.63 s after the first change under the new
   name, and nothing loaded under the old mapping. Releasing a quarantined table is the
-  migration the platform's owner approves.
+  migration the data owner approves ([RACI](../docs/07-security-and-governance.md#raci)).
 - A new column on `users` needs a publication change as well as a contract change, because
   that table is published with a column list ([0002](0002-cdc-from-the-product-database.md)).
   On the tables published whole, an added column is non-breaking, so neither check stops
