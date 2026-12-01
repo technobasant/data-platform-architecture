@@ -51,7 +51,7 @@ database by a stalled CDC slot, pages the product's on-call.
   connector cannot catch up, drop the slot: the product comes first.
 - **Lost** (RDS failover or major-version upgrade): recreate the slot and re-snapshot the
   captured tables, then rebuild staging and run the reconciliation suite. Rehearsed at the
-  lab copy's size (31.2 million rows): 113 s from the new slot to a green suite, with the
+  lab copy's size (31.2 million rows): 100 s from the new slot to a green suite, with the
   lab's capture process rather than a managed service's full load; no row's current state
   was lost and every event in the gap arrived. What the snapshot cannot give back is history inside the gap: a record changed
   twice shows only its last state, and a delete is dated at the snapshot, not when it
