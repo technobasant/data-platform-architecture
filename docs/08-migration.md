@@ -55,6 +55,11 @@ on purpose, by about 15% of a year's revenue on this business's shape of data, a
 reconciliation shows exactly which invoices move and why. That is what makes finance trust
 a number that changed.
 
+The events checks pass when staging equals the source plus the rows the product's 90-day purge
+has removed, which stay on the platform; the lab's suite sets those days aside
+([`cdc/reconcile.py`](../cdc/reconcile.py)). The commands to run it by hand are in
+[the CDC README](../cdc/README.md#operating-it-by-hand).
+
 ## Cutover and rollback
 
 - **One consumer at a time.** A dashboard moves when its numbers have matched, or differed

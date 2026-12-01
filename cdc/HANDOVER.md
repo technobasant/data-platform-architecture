@@ -43,9 +43,16 @@ Set-up:
 ```bash
 uv sync --group cdc
 uv run pytest -q tests/test_cdc_pgoutput.py     # the decoder's tests; no Docker needed
-docker compose -f cdc/compose.yml up -d --wait
-docker compose -f cdc/compose.yml ps            # primary: healthy
 ```
+
+`uv sync --group cdc` removes any package that is not in `cdc` or the default `dev` group, such
+as the packages of another group you installed earlier (`baseline`, `poc`, `snowflake`). In a
+shared environment, skip it: `uv run --group cdc ...`, which the commands below use, installs
+what it needs and removes nothing. Or run `uv sync --group cdc --inexact`.
+
+You do not start the stack for E1. The run's `load` phase runs `docker compose down -v`, then
+`up -d --wait` ([`run.py`](run.py), `phase_load`), in a quick run as in a full one. A run also
+deletes the files in `cdc/out/` before it starts, so keep your notes outside that folder.
 
 When you stop for the day, leave the stack stopped, not deleted:
 
@@ -53,8 +60,10 @@ When you stop for the day, leave the stack stopped, not deleted:
 docker compose -f cdc/compose.yml --profile replica stop
 ```
 
-Without `--profile replica`, `stop` leaves the replica running once you have started it. Never
-run `down -v` yourself: it deletes the database, and the `load` phase of a run does that already.
+Without `--profile replica`, `stop` leaves the replica running once you have started it. To
+bring the primary back the next day, run `docker compose -f cdc/compose.yml up -d --wait`; it is
+healthy when `docker compose -f cdc/compose.yml ps` says so. Never run `down -v` yourself: it
+deletes the database, and the `load` phase of a run does that already.
 
 ## Exercises
 
@@ -62,8 +71,8 @@ run `down -v` yourself: it deletes the database, and the `load` phase of a run d
 
 **Goal.** A running stack, and a rehearsal of the stage 1 criteria that you ran yourself.
 
-**Do.** Start from the stack from the set-up step. Run the stage 1 rehearsal with short windows,
-not the 30-minute run. Read [`README.md`](README.md#running-it) first.
+**Do.** Run the stage 1 rehearsal with short windows, not the 30-minute run. It starts the
+stack itself. Read [`README.md`](README.md#running-it) first.
 
 **Done when.** This prints `True [('C1', True), ('C2', True), ('C3', True), ('C4', True), ('C5', True), ('C12', None)]`
 (C12 is a measurement, so it has no pass):
@@ -86,11 +95,14 @@ numbers, stays as it is.
 **Do.** The facilitator has made staging differ from the product's database in one place.
 Run the reconciliation suite. Say which check caught the difference, and where: which table,
 day or month, and what the two sides hold. Reading: [8. Migration, Running both](../docs/08-migration.md#running-both),
-and the header of [`reconcile.py`](reconcile.py).
+and the header of [`reconcile.py`](reconcile.py). Do not rebuild staging before you answer: that
+would remove the break.
 
 **Done when.** From the suite's own output you can tell the facilitator the name of each check
 that reports `"equal": false`, the table, day or month it points at, and the source and staging
-values. The output shows `"all_green": false`. You do not need to fix anything.
+values. The checks are the suite's three top-level keys, `rows`, `events_per_day` and
+`invoices`; `"equal"` also appears at lower levels inside them. The output shows
+`"all_green": false`. You do not need to fix anything.
 
 **Time.** No limit set. Expected: 20 minutes. The suite itself takes 5 to 12 seconds.
 
@@ -101,12 +113,24 @@ values. The output shows `"all_green": false`. You do not need to fix anything.
 **Do.** The reader is the report runner in [`reports.py`](reports.py). It answers three reports
 from the replica now. Decide whether you may move it, by the rule in
 [8. Migration](../docs/08-migration.md#cutover-and-rollback) and [`THRESHOLDS.md`](THRESHOLDS.md)
-(C9 and the paragraph under the table). Write one line saying which rule you applied and
-what you saw. If the rule is not met, do not switch: say what you did instead. If it is met,
-switch the reader and show a report answered by the platform. The replica reader needs a
-physical standby, which is not started by default. The product keeps writing while you work;
-the facilitator starts it. Time yourself from your decision to the first report the platform
-answers.
+(C9 and the paragraph under the table). In the lab that rule is C9: the reconciliation suite
+is green for a fixed time, and each of the three reports has the same digest from the replica
+and from the platform. The 10 working days side by side and the owner's sign-off in
+[8. Migration](../docs/08-migration.md#cutover-and-rollback) cannot be rehearsed here, and the
+line you write should say so. Write one line saying which rule you applied and what you saw.
+If the rule is not met, do not switch: say what you did instead. If it is met, switch the
+reader and show a report answered by the platform.
+
+Choose the fixed time (`--as-of`) a minute or more in the past, and one the replica has
+replayed past. Use the same `--as-of` and `--days` for every report run, before and after the
+switch. The commands (start the replica, start, drain and stop capture, staging, reconcile,
+set-reader) are in the table in [`README.md`](README.md#operating-it-by-hand). The replica
+reader needs a physical standby,
+which is not started by default. The product keeps writing while you work; the facilitator
+starts it. Your clock starts when you say you have decided, and stops at the first
+`cdc.reports run` that prints `"answered_from": "platform"`. In the lab capture stays stopped
+after the switch, so the platform answers from a fixed state; in production capture keeps
+running and the switch happens with staging current.
 
 **Done when.**
 
@@ -141,10 +165,14 @@ cutover. Time yourself from your decision to the first report the replica answer
 
 **Do.** The facilitator tells you that capture has stopped and that the replication slot no
 longer exists, as after a failover. The product kept writing. Recover raw and staging by the
-runbook in [9. Operations](../docs/09-operations.md#the-cdc-slot-stalls-or-is-lost), and show
+runbook in [9. Operations](../docs/09-operations.md#the-cdc-slot-stalls-or-is-lost) and the
+`--resnapshot` row of the table in [`README.md`](README.md#operating-it-by-hand), and show
 that the platform and the product agree again. Then write down what the docs say is lost in the
 gap, and what you would record about it. The lab has no `audit` table, so put the gap's start
-and end in your answer.
+and end in your answer. In the lab, read the start as the newest `commit_ts` in `raw_changes`
+in `cdc/out/raw.duckdb` among rows whose `op` is not `S` or `R`, before you start the
+re-snapshot (its copy carries the snapshot's time). The end is the `taken_at` in the
+`resnapshot_done` line, which capture prints and keeps in `capture_log`.
 
 **Done when.**
 
@@ -167,8 +195,9 @@ under the new name; what happens to the `users` table, to the other tables and t
 that arrive meanwhile; and what you do next. Reading:
 [9. Operations, A producer wants a breaking change](../docs/09-operations.md#a-producer-wants-a-breaking-change),
 [0013](../decisions/0013-contracts-at-the-producer.md), and the C7 row in
-[`README.md`](README.md). A written answer is enough. If you want to see it happen, the lab
-reproduces it (it reloads the baseline, so it ends the state of the earlier exercises):
+[`README.md`](README.md). A written answer is enough; E6 needs no run. If you want to see it
+happen, the lab reproduces it. It reloads the baseline, so it ends the state of the earlier
+exercises, and it starts with `docker compose down -v`, which also deletes the replica's volume:
 
 ```bash
 uv run --group cdc python -m cdc.run2 fresh c7   # then read cdc/out/s2-c7.json
@@ -199,7 +228,7 @@ what.
 
 | Exercise | State |
 |---|---|
-| E1 | Stack set up as in "Before you start". Nothing else run. |
+| E1 | Set-up done as in "Before you start". No stack yet: E1's run starts it. Nothing else run. |
 | E2 | E1 finished. Capture stopped, staging built, the suite green (check it first). The plant is made (below). |
 | E3 | E2 finished, staging still holding the plant. Replica not started. Capture stopped. The facilitator starts the product's writes. |
 | E4 | E3 finished. The writes keep going. |
@@ -323,10 +352,11 @@ Hand the engineer the stopped stack. Starting `python -m cdc.capture` now fails 
 A correct run: `python -m cdc.capture --resnapshot`, waited until streaming (the lab's copy of
 31.2 million rows took 55 s), a marker as above and a wait for its xid, capture stopped,
 `python -m cdc.staging`, then `python -m cdc.reconcile` with `"all_green": true`. In the
-verification run that took about 110 s from the new slot to the green suite, as the runbook says
-(113 s). Waiting for the primary's `pg_current_wal_lsn()` instead of a marker does not work here:
-on an idle primary the confirmed position never reaches it, and the wait ran 8 minutes until a
-write arrived. Log it if the engineer tries.
+scripted verification run that took about 110 s from the new slot to the green suite, as the
+runbook says (113 s). Step by step from the README's table, unscripted, it took about 150 s. Waiting for the primary's
+`pg_current_wal_lsn()` instead of a marker does not work here: on an idle primary the confirmed
+position never reaches it, and the wait ran 8 minutes until a write arrived. Log it if the
+engineer tries.
 
 A correct answer on what is lost, from [9. Operations](../docs/09-operations.md#the-cdc-slot-stalls-or-is-lost):
 not lost are any row's current state and any event. Lost is history inside the gap. A record
@@ -350,7 +380,8 @@ recorded so a report over that window can say so.
 - Next, per [9. Operations](../docs/09-operations.md#a-producer-wants-a-breaking-change) and
   0013: this is a migration to agree with the producing team, not something to patch in
   staging. The producer adds the new column, backfills, consumers move, the old column goes in a
-  later version. Releasing the quarantined table is the migration the platform's owner approves.
+  later version. Releasing the quarantined table is the migration the data owner approves
+  (product engineering, for the product's tables: [7. Security and governance, RACI](../docs/07-security-and-governance.md#raci)).
   The shipped rename also means the producer's CI check did not stop it, which is worth raising.
 - How a quarantined table is released is not built in the lab; [`README.md`](README.md#operating-it-by-hand)
   says so. A good answer notices it and does not invent a release step.

@@ -41,6 +41,12 @@ database by a stalled CDC slot, pages the product's on-call.
 
 ### The CDC slot stalls, or is lost
 
+- **Tell them apart:** look for `platform_slot` in `pg_replication_slots`. *Lost:* there is no
+  row, and in the lab capture refuses to start and says
+  `the slot is gone: start with --resnapshot to recreate it and copy again`. *Stalled:* the row
+  is there, but `confirmed_flush_lsn` stops advancing while the WAL the slot retains,
+  `pg_wal_lsn_diff(pg_current_wal_lsn(), restart_lsn)`, grows. `wal_status` shows how close it
+  is to losing WAL (`reserved`, `extended`, `unreserved`, `lost`); a slot at `lost` is lost too.
 - **Stalls:** restart the connector; WAL drains. If retained WAL nears the threshold and the
   connector cannot catch up, drop the slot: the product comes first.
 - **Lost** (RDS failover or major-version upgrade): recreate the slot and re-snapshot the
@@ -50,7 +56,8 @@ database by a stalled CDC slot, pages the product's on-call.
   was lost and every event in the gap arrived. What the snapshot cannot give back is history inside the gap: a record changed
   twice shows only its last state, and a delete is dated at the snapshot, not when it
   happened. Record the gap's start and end in `audit`, so a report over that window can say
-  so.
+  so. The start is the commit time of the last change captured before the slot went; the end
+  is the time the new snapshot was taken.
   If capture stops part-way through the re-snapshot, start it again: it drops the new slot
   and its partial copy and copies every table again (rehearsed: killed after three of four
   tables, the restart copied all four and the suite was green).
@@ -72,6 +79,11 @@ database by a stalled CDC slot, pages the product's on-call.
 - **Signal:** `datacontract breaking` fails in the producer's CI.
 - **Do:** agree a migration: add the new column, backfill, move consumers, remove the old
   one in a later version ([0013](../decisions/0013-contracts-at-the-producer.md)).
+- **If it ships anyway:** capture's check stops that one table in quarantine, its changes are
+  kept in raw, and the other tables keep loading. Releasing it is the migration the data owner
+  approves ([0013](../decisions/0013-contracts-at-the-producer.md),
+  [7. RACI](07-security-and-governance.md#raci)). Releasing is not built in the lab
+  ([`cdc/README.md`](../cdc/README.md#operating-it-by-hand)).
 
 ### An erasure request
 
