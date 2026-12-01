@@ -106,4 +106,4 @@ travel returned all 100 of an erased user's rows until the retention ended
 
 ---
 
-[← 14. The platform decision](14-platform-decision.md) · [README](../README.md)
+[← 14. The platform decision](14-platform-decision.md) · [README](../README.md) · [16. The investment recommendation →](16-investment-recommendation.md)
