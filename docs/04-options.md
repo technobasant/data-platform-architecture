@@ -51,8 +51,8 @@ List prices in AWS EU (Ireland), eu-west-1, retrieved 2026-10-19 ([`cost/prices.
 
 | Engine paid by the hour | USD per hour | TB scanned on Athena for the same money |
 |---|---:|---:|
-| Snowflake Enterprise | $15.60 | 3.12 TB |
-| Snowflake Business Critical | $20.80 | 4.16 TB |
+| Snowflake Enterprise | $21.06 | 4.21 TB |
+| Snowflake Business Critical | $28.08 | 5.62 TB |
 | Databricks SQL Serverless | $21.84 | 4.37 TB |
 | Trino on EC2 (workers only) | $2.37 | 0.47 TB |
 
@@ -60,8 +60,8 @@ List prices in AWS EU (Ireland), eu-west-1, retrieved 2026-10-19 ([`cost/prices.
 
 | Option | Today | In 12 months | In 36 months |
 |---|---:|---:|---:|
-| Snowflake Enterprise | $713 | $1,426 | $2,862 |
-| Snowflake Business Critical | $950 | $1,900 | $3,811 |
+| Snowflake Enterprise | $962 | $1,924 | $3,858 |
+| Snowflake Business Critical | $1,282 | $2,564 | $5,139 |
 | Databricks SQL Serverless | $997 | $1,995 | $4,001 |
 | Trino on EC2 | $437 | $547 | $777 |
 | Athena | $3 | $11 | $55 |
@@ -72,8 +72,8 @@ List prices in AWS EU (Ireland), eu-west-1, retrieved 2026-10-19 ([`cost/prices.
 
 | Option | Today | In 12 months | In 36 months |
 |---|---:|---:|---:|
-| Snowflake Enterprise | $1,813 | $2,526 | $3,962 |
-| Snowflake Business Critical | $2,050 | $3,000 | $4,911 |
+| Snowflake Enterprise | $2,062 | $3,024 | $4,958 |
+| Snowflake Business Critical | $2,382 | $3,664 | $6,239 |
 | Databricks SQL Serverless | $2,647 | $3,645 | $5,651 |
 | Trino on EC2 | $11,437 | $11,547 | $11,777 |
 | Athena | $2,753 | $2,761 | $2,805 |

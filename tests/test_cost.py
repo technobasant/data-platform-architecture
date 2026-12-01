@@ -15,8 +15,8 @@ def inputs():
 def test_hourly_prices_of_a_medium_engine(inputs) -> None:
     prices, workloads = inputs
     h = hourly(prices, workloads)
-    assert h["Snowflake Enterprise"] == pytest.approx(4 * 3.90)  # 4 credits/h × $3.90, EU Dublin
-    assert h["Snowflake Business Critical"] == pytest.approx(4 * 5.20)
+    assert h["Snowflake Enterprise"] == pytest.approx(5.4 * 3.90)  # Gen2 Medium × EU Dublin
+    assert h["Snowflake Business Critical"] == pytest.approx(5.4 * 5.20)
     assert h["Databricks SQL Serverless"] == pytest.approx(24 * 0.91)  # 24 DBU/h × $0.91, EU Ireland
     assert h["Trino on EC2 (workers only)"] == pytest.approx(4 * 0.5922)
 
@@ -29,7 +29,7 @@ def test_per_tb_scanned(inputs) -> None:
 def test_break_even_is_hourly_price_over_scan_price(inputs) -> None:
     prices, workloads = inputs
     b = break_even(prices, workloads)["Snowflake Enterprise"]["tb_per_hour"]
-    assert b["Athena"] == pytest.approx(15.60 / 5.00, abs=0.01)
+    assert b["Athena"] == pytest.approx(21.06 / 5.00, abs=0.01)
 
 
 def test_storage_grows_with_events_retention_and_derived_tables(inputs) -> None:

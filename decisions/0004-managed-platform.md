@@ -24,7 +24,7 @@ option once the engineer it needs is counted ([4. Options](../docs/04-options.md
 
 | | Team of two to four | Bill at 36 months | With operations | Governance built in | Open format |
 |---|---|---|---|---|---|
-| **Managed platform (Databricks or Snowflake)** | ✔ | $2,862–4,001 | $3,962–5,651 | ✔ | ◐ by configuration |
+| **Managed platform (Databricks or Snowflake)** | ✔ | $3,858–5,139 | $4,958–6,239 | ✔ | ◐ by configuration |
 | AWS-native, assembled (Athena, Glue, Lake Formation) | ◐ | $55 | $2,805 | ◐ | ✔ |
 | Self-run Iceberg, catalog and Trino on Kubernetes | ✘ about one engineer full time | $777 | $11,777 | ✘ | ✔ |
 

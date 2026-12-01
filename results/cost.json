@@ -3,15 +3,15 @@
   "region": "AWS EU (Ireland), eu-west-1",
   "break_even": {
     "Snowflake Enterprise": {
-      "usd_per_hour": 15.6,
+      "usd_per_hour": 21.06,
       "tb_per_hour": {
-        "Athena": 3.12
+        "Athena": 4.21
       }
     },
     "Snowflake Business Critical": {
-      "usd_per_hour": 20.8,
+      "usd_per_hour": 28.08,
       "tb_per_hour": {
-        "Athena": 4.16
+        "Athena": 5.62
       }
     },
     "Databricks SQL Serverless": {
@@ -33,18 +33,18 @@
       "assumed_tb_scanned_per_engine_hour": 0.007,
       "monthly_usd": {
         "Snowflake Enterprise": {
-          "compute": 711,
+          "compute": 960,
           "storage": 1,
-          "total": 713,
+          "total": 962,
           "operations": 1100,
-          "total_with_operations": 1813
+          "total_with_operations": 2062
         },
         "Snowflake Business Critical": {
-          "compute": 948,
+          "compute": 1280,
           "storage": 1,
-          "total": 950,
+          "total": 1282,
           "operations": 1100,
-          "total_with_operations": 2050
+          "total_with_operations": 2382
         },
         "Databricks SQL Serverless": {
           "compute": 996,
@@ -74,18 +74,18 @@
       "assumed_tb_scanned_per_engine_hour": 0.017,
       "monthly_usd": {
         "Snowflake Enterprise": {
-          "compute": 1423,
+          "compute": 1921,
           "storage": 3,
-          "total": 1426,
+          "total": 1924,
           "operations": 1100,
-          "total_with_operations": 2526
+          "total_with_operations": 3024
         },
         "Snowflake Business Critical": {
-          "compute": 1897,
+          "compute": 2561,
           "storage": 3,
-          "total": 1900,
+          "total": 2564,
           "operations": 1100,
-          "total_with_operations": 3000
+          "total_with_operations": 3664
         },
         "Databricks SQL Serverless": {
           "compute": 1992,
@@ -115,18 +115,18 @@
       "assumed_tb_scanned_per_engine_hour": 0.042,
       "monthly_usd": {
         "Snowflake Enterprise": {
-          "compute": 2845,
+          "compute": 3841,
           "storage": 17,
-          "total": 2862,
+          "total": 3858,
           "operations": 1100,
-          "total_with_operations": 3962
+          "total_with_operations": 4958
         },
         "Snowflake Business Critical": {
-          "compute": 3794,
+          "compute": 5122,
           "storage": 17,
-          "total": 3811,
+          "total": 5139,
           "operations": 1100,
-          "total_with_operations": 4911
+          "total_with_operations": 6239
         },
         "Databricks SQL Serverless": {
           "compute": 3984,
