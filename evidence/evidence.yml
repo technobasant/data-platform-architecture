@@ -342,7 +342,7 @@ sf_session_variable_filter:
 sf_erasure_time_travel:
   value: "100 of 100"
   label: "rows of an erased user still returned by Snowflake Time Travel after DELETE; refused once the table's retention was set to 0, after which a permanent table keeps 7 days of Fail-safe"
-  method: "Snowflake Enterprise 10.42: a permanent and a transient table with 1-day retention, DELETE of one user's 100 rows, BEFORE the delete returned all 100; with DATA_RETENTION_TIME_IN_DAYS = 0 Time Travel answered 000707; Fail-safe (7 days permanent, none transient) is documented, not measured"
+  method: "Snowflake Enterprise 10.42: a permanent and a transient table with 1-day retention, DELETE of one user's 100 rows, BEFORE the delete returned all 100; with DATA_RETENTION_TIME_IN_DAYS = 0 Time Travel answered 000707; the storage metrics then held 10,240 bytes in Fail-safe for the permanent table and none for the transient one; that Fail-safe ends after 7 days is documented, not measured"
   repo: data-platform-architecture
   file: results/poc-snowflake.json
   check: {json: results/poc-snowflake.json, expr: 'str(d["erasure"]["permanent"]["after_delete"]["time_travel_rows"]) + " of " + str(d["erasure"]["permanent"]["rows_of_the_user"])'}

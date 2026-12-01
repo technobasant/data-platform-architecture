@@ -19,10 +19,11 @@ snowflake:
     quote: "Table 2(a): On Demand Platform Credit Pricing … AWS EU Dublin $2.60 $3.90 $5.20 $7.80"
     note: needed for AWS PrivateLink to Snowflake; docs/07 says when that is required
   medium_warehouse_credits_per_hour:
-    value: 4
-    unit: credits per hour (Gen1)
-    source: https://docs.snowflake.com/en/user-guide/warehouses-overview
-    quote: "Credits / hour (Gen1 warehouses) … Medium 4"
+    value: 5.4
+    unit: credits per hour (Gen2, AWS)
+    source: https://www.snowflake.com/legal-files/CreditConsumptionTable.pdf
+    quote: "Table 1(b): Table for Virtual Warehouse Services, Gen 2 Warehouse … AWS 1.35 2.7 5.4"
+    note: "the Medium size, read 2026-12-01. Gen2 is what a new warehouse gets: \"Snowflake defaults to GENERATION = '2' (Gen2), unless Gen2 isn't available in your region\" (https://docs.snowflake.com/en/user-guide/warehouses-gen2), and AWS EU (Ireland) is not an exception. A Gen1 Medium is 4 credits an hour"
   xsmall_gen2_warehouse_credits_per_hour:
     value: 1.35
     unit: credits per hour (Gen2, AWS)
