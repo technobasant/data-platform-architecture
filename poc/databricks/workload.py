@@ -17,6 +17,9 @@ Criteria 6 and 5, on the brief's data at today's scale, in the schema workspace.
   bill   what system.billing.usage charged for that hour, against the warehouse's uptime from
          system.compute.warehouse_events and its busy time from system.query.history. Run it
          a few hours after `day`: the billing table lags.
+  day_short, bill_short  the same day and its bill with the warehouse's auto-stop set to one
+         minute, the least the API takes, so the idle wait is the platform's floor rather than
+         its default; the setting is restored afterwards.
 
     python poc/databricks/workload.py load speed day     # then, hours later:
     python poc/databricks/workload.py bill
@@ -47,6 +50,7 @@ RESULT = ROOT / "results" / "poc-databricks-workload.json"
 SCHEMA = "workspace.dpa_bi"
 QUERIES = ROOT / "baseline" / "analytics.sql"
 MART_CONTRACT = ROOT / "models" / "contracts" / "usage-mart.odcs.yaml"
+SHORT_AUTO_STOP = 1  # minutes, the least a serverless SQL warehouse takes through the API
 EVENTS_A_DAY = 350_000
 DAYS = 90
 FIRST = "TIMESTAMP '2026-07-02 00:00:00+00:00'"
@@ -317,6 +321,33 @@ def step_day(db: Databricks) -> dict:
     return out
 
 
+def set_auto_stop(db: Databricks, minutes: int) -> int:
+    """Set the warehouse's auto-stop, keeping the rest of its configuration; returns the old value.
+
+    A serverless SQL warehouse takes as little as one minute through the API (five in the UI):
+    https://docs.databricks.com/aws/en/compute/sql-warehouse/create
+    """
+    w = db.api("GET", f"/api/2.0/sql/warehouses/{db.warehouse}")
+    keep = ("name", "cluster_size", "min_num_clusters", "max_num_clusters", "enable_photon",
+            "enable_serverless_compute", "warehouse_type", "spot_instance_policy", "channel",
+            "tags")  # fmt: skip
+    body = {k: w[k] for k in keep if w.get(k) is not None} | {"auto_stop_mins": minutes}
+    db.api("POST", f"/api/2.0/sql/warehouses/{db.warehouse}/edit", json=body)
+    return w["auto_stop_mins"]
+
+
+def step_day_short(db: Databricks) -> dict:
+    """The same day with a one-minute auto-stop, the setting restored afterwards."""
+    print("  waiting for the warehouse to stop", flush=True)
+    wait_until_stopped(db)
+    before = set_auto_stop(db, SHORT_AUTO_STOP)
+    try:
+        return step_day(db)
+    finally:
+        set_auto_stop(db, before)
+        print(f"  auto-stop restored to {warehouse(db)['auto_stop_mins']} min", flush=True)
+
+
 def step_bill(db: Databricks, day: dict) -> dict:
     """Billed DBUs for the day's hour, against uptime and busy time."""
     started = datetime.fromisoformat(day["started"])
@@ -388,7 +419,9 @@ def step_bill(db: Databricks, day: dict) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("steps", nargs="+", choices=("load", "speed", "compare", "day", "bill"))
+    ap.add_argument(
+        "steps", nargs="+", choices=("load", "speed", "compare", "day", "bill", "day_short", "bill_short")
+    )
     args = ap.parse_args()
     result = json.loads(RESULT.read_text()) if RESULT.exists() else {}
     db = None
@@ -399,6 +432,10 @@ def main() -> None:
         print(step, flush=True)
         if step == "bill":
             result["bill"] = step_bill(db, result["day"])
+        elif step == "bill_short":
+            result["bill_short"] = step_bill(db, result["day_short"])
+        elif step == "day_short":
+            result["day_short"] = step_day_short(db)
         elif step == "compare":
             result["speed"].pop("postgres_replica_seconds_median", None)
             result["speed"]["postgres_on_the_primary_seconds_median"] = postgres_medians()
