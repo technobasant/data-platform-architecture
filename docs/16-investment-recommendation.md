@@ -86,7 +86,8 @@ choice: without the two hires by month 4 (R9's trigger), waves 2 to 4 stretch an
 moves, and the dates in this page move with them. The calendar for a team of two has not been
 re-planned.
 
-**Residency.** Everything stays in one EU region. The Snowflake half of the proof ran in
+**Residency.** The data stays in one EU region; the assistant's model calls are the one
+proposed exception, inside the EU ([below](#open-before-month-10)). The Snowflake half of the proof ran in
 another AWS region priced at EU rates, so the day's bill and the isolation tests are re-run
 in the company's EU account in the first 30 days ([17. The first 90 days](17-first-90-days.md)).
 If security requires private connectivity, PrivateLink needs Business Critical: $2,564 a
@@ -102,10 +103,19 @@ the model on the platform's serving
 ([0005](https://github.com/technobasant/ai-platform-architecture/blob/main/decisions/0005-model-choice.md))
 and the cost per answer
 ([0014](https://github.com/technobasant/ai-platform-architecture/blob/main/decisions/0014-cost-per-answer.md)).
-With Snowflake chosen, those three are decided again on Snowflake before stage 3 starts, and
-the isolation and escape suites run in the stage-2 store's dialect, as its
+With Snowflake chosen, those three are decided again in
+[0016](https://github.com/technobasant/ai-platform-architecture/blob/main/decisions/0016-on-snowflake-cortex.md),
+proposed: Snowflake Cortex does not serve gpt-oss-120b, so the model moves to Llama 3.3 70B
+through Cortex, at $0.00087 an answer by list price on tokens measured on Databricks (about
+$52 a month at launch, against a $1,500 ceiling), with Cortex Analyst for staff. Nothing was
+run on Cortex: the trial account has AI features off. Before the month-9 pilot, on the paid
+EU account, three things must hold for 0016 to be accepted: the model's accuracy and latency
+measured on the evaluation set, the isolation and escape suites passing in the stage-2
+store's dialect (as
 [0011](https://github.com/technobasant/ai-platform-architecture/blob/main/decisions/0011-identity-on-the-platform.md)
-already requires.
+requires), and the security lead accepting inference anywhere in Snowflake's six-region EU
+routing rather than only the company's region. If any fails, the model stays on Databricks'
+serving under a second contract.
 
 ---
 
