@@ -239,21 +239,21 @@ def test_busy_time_is_the_union_of_the_intervals() -> None:
 
 def test_uptime_intervals_run_from_each_resume_to_the_suspend_after_it() -> None:
     events = [
-        ("SUSPEND_WAREHOUSE", "COMPLETED", at(30)),
-        ("RESUME_WAREHOUSE", "COMPLETED", at(0)),
-        ("RESUME_WAREHOUSE", "COMPLETED", at(5)),  # already running: not a new start
-        ("SUSPEND_WAREHOUSE", "STARTED", at(19)),  # only a COMPLETED suspend ends the interval
-        ("SUSPEND_WAREHOUSE", "COMPLETED", at(20)),
-        ("RESUME_WAREHOUSE", "COMPLETED", at(40)),  # never suspended in the window: open
+        ("SUSPEND_WAREHOUSE", "STARTED", at(30)),  # already suspended: ignored
+        ("RESUME_WAREHOUSE", "STARTED", at(0)),
+        ("RESUME_WAREHOUSE", "STARTED", at(5)),  # already running: not a new start
+        ("SUSPEND_WAREHOUSE", "STARTED", at(19)),  # the history records suspends only as STARTED
+        ("WAREHOUSE_CONSISTENT", "COMPLETED", at(19)),
+        ("RESUME_WAREHOUSE", "STARTED", at(40)),  # never suspended in the window: open
     ]
-    assert workload.uptime_intervals(events) == [(at(0), at(20)), (at(40), None)]
+    assert workload.uptime_intervals(events) == [(at(0), at(19)), (at(40), None)]
     assert workload.uptime_intervals([]) == []
 
 
 def test_derived_uptime_is_the_statements_plus_the_auto_suspend_wait() -> None:
     out = workload.derived_uptime(at(0), at(0.5), 60)  # 30 s of statements, then 60 s of waiting
     assert out["uptime_seconds"] == 90
-    assert out["credits"] == pytest.approx(90 / 3600)
+    assert out["credits"] == pytest.approx(90 / 3600 * 1.35)  # an X-Small Gen2 warehouse's rate
     assert out["auto_suspend_wait_share_of_uptime"] == pytest.approx(0.667, abs=0.001)
     # a resume is billed for at least 60 s
     assert workload.derived_uptime(at(0), at(0), 10)["billed_seconds_with_the_minimum"] == 60
@@ -261,6 +261,11 @@ def test_derived_uptime_is_the_statements_plus_the_auto_suspend_wait() -> None:
 
 def test_credits_are_priced_from_the_cost_model() -> None:
     assert workload.credit_price() == pytest.approx(3.9)
+
+
+def test_the_warehouse_rate_is_the_cost_models() -> None:
+    prices = workload.yaml.safe_load(workload.PRICES.read_text())["snowflake"]
+    assert prices["xsmall_gen2_warehouse_credits_per_hour"]["value"] == workload.CREDITS_AN_HOUR
 
 
 # terraform.py -------------------------------------------------------------------------

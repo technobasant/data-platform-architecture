@@ -204,7 +204,7 @@ baseline_replica_delay:
 dpa_tag_masking:
   value: "3 of 3"
   label: "personal columns masked by one policy on the classification tag, including a column on a table created after the policy"
-  method: "Databricks SQL 2026.39 on Free Edition: a governed tag `class`; the product contract's four tables created and all 26 columns tagged from the contract; one schema-level column-mask policy matching has_tag_value('class', 'personal'); every non-personal column stayed readable"
+  method: "Databricks SQL 2026.39 on Free Edition: a governed tag `class`; the product contract's four tables created and all 26 columns tagged from the contract; one schema-level column-mask policy matching has_tag_value('class', 'personal'); the non-personal columns read (an account's name and plan) stayed readable"
   repo: data-platform-architecture
   file: results/poc-databricks.json
   check: {json: results/poc-databricks.json, expr: 'str(d["masking"]["masked"]) + " of " + str(len(d["masking"]["checked"]))'}
@@ -310,7 +310,7 @@ dpa_audit_query:
 sf_tag_masking:
   value: "3 of 3"
   label: "personal string columns masked on Snowflake by one policy attached to the classification tag, including a column on a table created after the policy"
-  method: "Snowflake Enterprise 10.42 on AWS: a tag `class`; the product contract's four tables created and all 26 columns tagged from the contract; one string masking policy attached to the tag; every non-personal column stayed readable"
+  method: "Snowflake Enterprise 10.42 on AWS: a tag `class`; the product contract's four tables created and all 26 columns tagged from the contract; one string masking policy attached to the tag; the non-personal columns read (an account's name and plan) stayed readable"
   repo: data-platform-architecture
   file: results/poc-snowflake.json
   check: {json: results/poc-snowflake.json, expr: 'str(d["masking"]["masked"]) + " of " + str(len(d["masking"]["checked"]))'}
@@ -342,7 +342,7 @@ sf_session_variable_filter:
 sf_erasure_time_travel:
   value: "100 of 100"
   label: "rows of an erased user still returned by Snowflake Time Travel after DELETE; refused once the table's retention was set to 0, after which a permanent table keeps 7 days of Fail-safe"
-  method: "Snowflake Enterprise 10.42: a permanent and a transient table with 1-day retention, DELETE of one user's 100 rows, AT/BEFORE the delete returned all 100; with DATA_RETENTION_TIME_IN_DAYS = 0 Time Travel answered 000707; Fail-safe (7 days permanent, none transient) is documented, not measured"
+  method: "Snowflake Enterprise 10.42: a permanent and a transient table with 1-day retention, DELETE of one user's 100 rows, BEFORE the delete returned all 100; with DATA_RETENTION_TIME_IN_DAYS = 0 Time Travel answered 000707; Fail-safe (7 days permanent, none transient) is documented, not measured"
   repo: data-platform-architecture
   file: results/poc-snowflake.json
   check: {json: results/poc-snowflake.json, expr: 'str(d["erasure"]["permanent"]["after_delete"]["time_travel_rows"]) + " of " + str(d["erasure"]["permanent"]["rows_of_the_user"])'}
@@ -364,9 +364,9 @@ sf_terraform_coverage:
   check: {json: results/poc-snowflake-terraform.json, expr: 'str(sum(v == "✔" for v in d["coverage"].values())) + " of " + str(len(d["coverage"]))'}
 
 sf_day_credits:
-  value: "0.0195 credits"
-  label: "for one day's build and reports on the smallest Snowflake warehouse: 10 s of work, 70 s awake with a 60-second auto-suspend, 85% of it the wait"
-  method: "Snowflake Enterprise 10.42, an X-Small warehouse started from suspended at the top of an hour; the daily build (350,000 events, three days of the usage mart, the contract check) and the four reports by two analysts; uptime from the statements in INFORMATION_SCHEMA.QUERY_HISTORY plus the auto-suspend, at 1 credit an hour; $0.08 at the Enterprise price in AWS EU Dublin"
+  value: "0.0264 credits"
+  label: "for one day's build and reports on the smallest Snowflake warehouse: 10 s from first statement to last, 70 s awake with a 60-second auto-suspend, 85% of it the wait"
+  method: "Snowflake Enterprise 10.42, an X-Small Gen2 warehouse started from suspended at the top of an hour; the daily build (350,000 events, three days of the usage mart, the contract check) and the four reports by two analysts; uptime from the statements in INFORMATION_SCHEMA.QUERY_HISTORY plus the auto-suspend, at 1.35 credits an hour for an X-Small Gen2 warehouse on AWS; $0.10 at the Enterprise price in AWS EU Dublin. The billing tables agree: the hour's 0.371 compute credits over 987 billed seconds of uptime are 1.35 credits an hour, and the day's own interval is 0.0264 of them"
   repo: data-platform-architecture
   file: results/poc-snowflake-workload.json
   check: {json: results/poc-snowflake-workload.json, expr: 'str(round(d["bill"]["derived"]["credits"], 4)) + " credits"'}
