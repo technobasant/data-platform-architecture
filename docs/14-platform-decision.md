@@ -48,7 +48,7 @@ Both passed every must-pass of 0005, on the same data and the same steps:
 | Monthly bill at 36 months, Medium size | $4,001 | $3,858 (Enterprise) | estimated: the cost model's assumptions on growth and hours awake |
 | Terraform ownership of governance objects | 6 of 7 (the mask function is SQL) | 8 of 8, with two applies and one drift ignored | measured |
 | Tables in an open format in the company's account | Delta on its S3, read as Iceberg through UniForm | by configuration (Iceberg tables) | documented, not measured |
-| CDC from Postgres | connector in Public Preview | Openflow connector generally available | documented, not measured |
+| CDC from Postgres | connector in Public Preview | Openflow connector generally available (gen 1; gen 2 in Public Preview) | documented, not measured |
 
 ## Recommendation
 
@@ -62,8 +62,8 @@ operations time, $4,958 against $5,651). Databricks is ahead on speed and erasur
 on the day's cost and Terraform. Both bills sit far under the $15,000 budget: the bill names
 the winner only because the rule chose it to break a tie. What makes the tie-break safe to
 follow is that it agrees with the constraints that weigh most here: a team of two with no one
-on call, and CDC from Postgres on a connector that is generally available rather than in
-Public Preview.
+on call, and CDC from Postgres on a connector that is generally available on Snowflake (Openflow
+gen 1; gen 2 in Public Preview) rather than in Public Preview on Databricks.
 
 The dbt project and the contracts ran on both, Databricks needing only contract type names
 changed, so if a condition below turns, moving costs the ingestion and the policies, not the

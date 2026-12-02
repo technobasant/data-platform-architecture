@@ -27,7 +27,7 @@ first three months.
 | Q3 correct attribution | ◐ history has to be built in Postgres | ✔ with dbt | ✔ with dbt | ✔ with dbt | ✔ with dbt |
 | Q4 25 months of history | ✘ 760 million to 3.8 billion rows in a row store | ✔ | ✔ | ✔ | ✔ |
 | Q6, Q7 re-runs, late and corrected files | ◐ | ◐ assembled from Glue jobs and `MERGE` | ✔ Auto Loader and `MERGE`, with [care over corrected files](https://basantbhattarai.com.np/writing/copy-into-never-read-the-corrected-file/) | ✔ Snowpipe and `MERGE` | ◐ |
-| Change data capture from RDS Postgres | not needed | DMS, platform-neutral | Lakeflow Connect, **Public Preview** and by enrolment; or DMS | Openflow connector, **generally available** (gen 1) | Debezium and Kafka, self-run |
+| Change data capture from RDS Postgres | not needed | DMS, platform-neutral | Lakeflow Connect, **Public Preview** and by enrolment; or DMS | Openflow connector, **generally available** (gen 1; gen 2 in Public Preview) | Debezium and Kafka, self-run |
 | Q9 restore a table | ✘ beyond whole-database restore | ✔ Iceberg snapshots | ✔ Delta `RESTORE` ([measured](https://github.com/technobasant/data-stack-lab/blob/main/MEASUREMENTS.md)) | ✔ Time Travel, up to 90 days on Enterprise | ✔ Iceberg snapshots ([measured](https://github.com/technobasant/lakehouse-lab)) |
 | Q10 erasure, provably | ✔ one database | ◐ delete, then expire snapshots | ◐ delete, then `VACUUM` past the retention window | ◐ delete; Time Travel, then 7 days of Fail-safe on permanent tables | ◐ as B |
 | Q11, Q13 tenant isolation, masking, audit | ◐ application code; one shared login | ◐ Lake Formation filters; CloudTrail | ✔ Unity Catalog row filters, column masks, audit logs | ✔ row access and masking policies (Enterprise), access history | ✘ to be built |

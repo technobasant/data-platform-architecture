@@ -20,7 +20,7 @@ judgements are labelled as such.
    month 6 ([0002](../decisions/0002-cdc-from-the-product-database.md),
    [risks](risks.md)).
 4. **Price the CDC service before signing.** Snowflake's Openflow connector for Postgres is
-   generally available, but neither it nor the stage-2 store is in the cost model above.
+   generally available (gen 1; gen 2 is in Public Preview), but neither it nor the stage-2 store is in the cost model above.
 
 ## Why now
 

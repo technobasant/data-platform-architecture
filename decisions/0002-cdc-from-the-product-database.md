@@ -35,7 +35,7 @@ seen.
 The product's tables are captured from the write-ahead log by a managed CDC service into
 the platform's raw layer, keeping every change with its log position. Which service follows
 from the platform choice ([0005](0005-databricks-or-snowflake.md)): Snowflake's Openflow
-PostgreSQL connector is generally available; Databricks' Lakeflow Connect PostgreSQL
+PostgreSQL connector is generally available (gen 1; gen 2 is in Public Preview); Databricks' Lakeflow Connect PostgreSQL
 connector is in Public Preview, so on Databricks AWS DMS is the default until it is
 generally available. Type 2 history is built from the change rows
 ([0007](0007-history-for-attributes-facts-read-against.md)).
