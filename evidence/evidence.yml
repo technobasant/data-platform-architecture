@@ -443,7 +443,7 @@ cdc_wal_retained:
 
 cdc_new_column_unpublished:
   value: "0 of 20"
-  label: "changes after a nullable column was added to users that carried the new column; added to accounts, it reached raw and the contract check accepted it as non-breaking in 0.6 s"
+  label: "changes after a nullable column was added to users that carried the new column; added to accounts, it reached raw and the contract check accepted it as non-breaking in 0.69 s"
   method: "users is published with a column list, so a new column stays out until the publication names it; accounts is published whole. Both changes made while capture and the workload ran"
   repo: data-platform-architecture
   file: results/cdc-stage2.json
@@ -451,7 +451,7 @@ cdc_new_column_unpublished:
 
 cdc_rename_quarantine:
   value: "0 of 231"
-  label: "users changes loaded under the old mapping after users.email was renamed; the contract check marked it breaking 0.63 s after the first change and users stopped in quarantine while the other tables kept loading"
+  label: "users changes loaded under the old mapping after users.email was renamed; the contract check marked it breaking 0.60 s after the first change and users stopped in quarantine while the other tables kept loading"
   method: "the rename from the contract's own breaking fixture, made while capture ran; the check runs on the schema the stream announces before the first change under it; the other tables stayed equal to the source, accounts and plans by content and events by count"
   repo: data-platform-architecture
   file: results/cdc-stage2.json

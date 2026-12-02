@@ -19,8 +19,8 @@ brief's peak of 12 events a second.
 | C3 | `last_seen_at` in no change record | **pass**: 0 of 31,937,655. Finding: all 3,060 updates that changed only `last_seen_at` still arrived, carrying `email` and `full_name` |
 | C4 | the 90-day purge ignored | **pass**: 350,000 deletes in raw, the day's count in staging unchanged |
 | C5 | Type 2 closed at commit time, personal columns kept | **pass**: 41 of 41. Finding: the product refuses a direct account delete (foreign key); the account's events stay behind it |
-| C6 | an added column non-breaking | **pass** on `accounts` (accepted in 0.6 s, reached raw). Finding: a column added to `users` never reaches raw, because `users` is published with a column list |
-| C7 | a rename breaking, quarantined | **pass**: decided 0.63 s after the first change; 231 changes held in `raw_changes` in `out/raw.duckdb`, with staging no longer applying `users` from the decision's log position, 0 loaded under the old mapping; other tables equal to the source |
+| C6 | an added column non-breaking | **pass** on `accounts` (accepted in 0.69 s, reached raw). Finding: a column added to `users` never reaches raw, because `users` is published with a column list |
+| C7 | a rename breaking, quarantined | **pass**: decided 0.60 s after the first change; 231 changes held in `raw_changes` in `out/raw.duckdb`, with staging no longer applying `users` from the decision's log position, 0 loaded under the old mapping; other tables equal to the source |
 | C8 | reconciliation both sides | **pass**: rows, 28 days of events (every day with events in the window), 24 months of invoices to the cent; 10 s; both deliberate breaks caught |
 | C9 | cutover of one reader ≤ 15 min | **pass**: 22.8 s, reconciliation green up to a fixed time 40 s before the decision |
 | C10 | rollback ≤ 5 min | **pass**: 5.8 s, same answers as before the cutover |

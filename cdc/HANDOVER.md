@@ -375,7 +375,7 @@ recorded so a report over that window can say so.
 - A rename is breaking. The decision is `quarantine`, recorded in `contract_decisions` in
   `cdc/out/raw.duckdb` with the log position of the first change.
 - Capture keeps appending `users` changes to raw, so none is lost. Staging stops applying
-  `users` from that position. The other tables keep loading. In the lab: decided 0.63 s after
+  `users` from that position. The other tables keep loading. In the lab: decided 0.60 s after
   the first change, 231 changes held, none loaded under the old mapping.
 - Next, per [9. Operations](../docs/09-operations.md#a-producer-wants-a-breaking-change) and
   0013: this is a migration to agree with the producing team, not something to patch in
