@@ -62,7 +62,7 @@ types, not model logic.
 | 2 | Ingestion (20) | exact only with one loader and a `MERGE` on the event key, on both; CDC from the primary was measured on neither and does not score | 20 | 20 |
 | 3 | Governance (20) | 3 of 3 personal columns masked from the tag, no cross-account row through the identity mapping, on both; the Q13 audit query was run on neither | 20 | 20 |
 | 4 | Erasure (15) | days until an erased row is beyond anyone's recovery: 15 and 21 | 15 | 10.7 |
-| 5 | Cost (20) | the day's billed cost at EU list price, each warehouse at its shortest idle setting: $0.103 measured on Snowflake, $0.132 estimated on Databricks (below) | 15.5 | 20 |
+| 5 | Cost (20) | the day's billed cost at EU list price, each warehouse at its shortest idle setting: $0.103 measured on Snowflake, $0.1325 estimated on Databricks (below) | 15.5 | 20 |
 | 6 | Speed (10) | the slowest report's median, averaged over the two concurrencies as a ratio: 1.52 s and 1.78 s with two analysts, 2.82 s and 7.83 s with eight | 10 | 6.1 |
 | 7 | Operability (15) | the share of governance objects Terraform owned: 6 of 7 and 8 of 8 | 12.9 | 15 |
 | | Without cost | | 77.9 | 71.8 |
@@ -80,7 +80,7 @@ So the one-minute day is estimated, from the measured one. Its bill covered the 
 starting to fully stopped: 0.7431 DBU is 669 s at 4 DBU an hour, against 671 s from the
 STARTING to the STOPPED event, the 30-second shutdown included. With the same 38 s of work, the
 same 3 s before auto-stop fired and the same shutdown, a one-minute day is awake about 131 s:
-0.146 DBU, $0.132 at $0.91 a DBU. That figure scores 15.5 of 20.
+0.1456 DBU, $0.1325 at $0.91 a DBU. That figure scores 15.5 of 20.
 
 What the figure decides, from the scores above (fixed before the one-minute day could be measured):
 
