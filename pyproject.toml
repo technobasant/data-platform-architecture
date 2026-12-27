@@ -11,7 +11,7 @@ dependencies = ["pyyaml>=6", "httpx>=0.28"]
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.14"]
 # The current-state measurement only (baseline/): `uv sync --group baseline`. Needs Docker.
-baseline = ["psycopg[binary]==3.3.10"]
+baseline = ["psycopg[binary]==3.3.11"]
 # The proof of concept's speed test (poc/databricks/workload.py): `uv sync --group poc`.
 poc = ["databricks-sql-connector==4.11.0"]
 # The Snowflake half of the proof of concept (poc/snowflake/): `uv sync --group snowflake`.
